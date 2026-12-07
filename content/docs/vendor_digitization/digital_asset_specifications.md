@@ -16,7 +16,7 @@ These specifications establish expected deliverables for several broad material 
 - Reflective photographic materials
 - Transmissive photographic materials, including film negatives, transparencies, slides, and glass plates
 - Microform materials, including 16mm and 35mm roll microfilm, microfiche, and aperture cards
-- Associated metadata, OCR, manifests, checksums, and quality control documentation.
+- Associated metadata, OCR, manifests, checksums, calibration target images, and quality control documentation.
 
 Project-specific scopes may supplement or modify these requirements, but deviations must be approved in writing by the Library before production begins.
 
@@ -29,10 +29,10 @@ The Library may request multiple deliverable types for each project. These shoul
 | Role | Working Name | Purpose |
 |---|---|---|
 | Preservation | U-File | Highest-quality preservation-oriented file; minimal processing; intended to retain the full informational content of the source object. |
-| Production / Service | S-File | Cropped, oriented, and otherwise normalized file for internal use, derivative creation, access workflows, or ingest into discovery systems. |
+| Production / Service | S-File | Cropped, oriented, and otherwise normalized file for internal use, derivative creation, access workflows, or ingest into discovery systems. For negative materials, the S-File is the inverted positive. |
 | Access Derivative | JPEG | Lightweight access derivative for online display or review. |
 | OCR / Text Derivative | OCR package | Searchable text, ALTO, hOCR, PDF, or other text deliverables, when applicable. |
-| Metadata / Documentation | Manifest package | Metadata, checksums, QC reports, exception reports, and other project documentation. |
+| Metadata / Documentation | Manifest package | Metadata, checksums, QC reports, calibration target images and target logs, exception reports, and other project documentation. |
 
 Not every project will require every role. Each project-specific scope should identify required deliverables.
 
@@ -57,23 +57,37 @@ Unless otherwise specified:
 
 ### 2.5 Targets and Calibration
 
-The vendor shall utilize appropriate technical targets, calibration procedures, and process-control documentation for each material type to ensure FADGI compliance.
+The vendor shall utilize appropriate technical targets, calibration procedures, and process-control documentation for each material type to ensure FADGI compliance. For all material categories, targets are captured at the session and batch level as separate target images, not inline with each collection image, unless an exception is required by the project-specific SOW (Section 2.5.2).
 
-#### 2.5.1 Reflective Materials (Object-Level Targets)
+#### 2.5.1 Target Capture Frequency
 
-For reflective textual, graphic, and photographic print materials (Sections 3 and 4), the vendor shall utilize appropriate Image Science Associates (ISA) GoldenThread targets (such as the ISA Object Target or Device Target, as appropriate for the material size).
+The vendor shall capture separate, uncropped calibration target images:
 
-**Preservation (U-Files):** Targets must be captured inline with the source material as object-level target-bearing images. The target must be positioned within the frame so that it is fully visible, un-obscured, and flat, without overlapping any portion of the source collection item.
+- **At the start of each capture session**, and at least **once per batch for each material type/format** being digitized (for example: bound volumes, loose manuscripts, photographic prints, 35mm roll film, 4x5 sheet film, lantern slides).
+- **Whenever the capture setup changes**, including any change to camera or scanner, lens, aperture, focus distance or magnification (PPI), lighting or light source, film holder or carrier, or capture/color profile.
+- **Whenever process-control monitoring indicates drift** during a session.
 
-**Production / Service (S-Files):** The target must be digitally cropped out of the final delivered image. The crop must completely exclude the target while retaining a slight, uniform, and visible border of the capture background around the physical edges of the collection object. Overly tight cropping, flush cropping, or any crop that cuts into the physical boundary of the object is strictly prohibited.
+Each target image must be captured under exactly the same conditions (lighting, exposure, resolution, and profile) as the collection items it represents, and must not be processed beyond what is applied to the corresponding U-Files.
 
-#### 2.5.2 Transmissive Materials (Batch/Session Calibration)
+#### 2.5.2 Reflective Materials
 
-For transmissive materials (Section 5), technical calibration targets must be captured at the start of each production session or batch to establish, verify, and document equipment profiles.
+For reflective textual, graphic, and photographic print materials (Sections 3 and 4), the vendor shall utilize appropriate Image Science Associates (ISA) GoldenThread targets (such as the ISA Object Target or Device Target, as appropriate for the material size). The target must be positioned in the same plane and capture area used for the collection items, fully visible, un-obscured, and flat.
 
-Transmissive targets shall be included in the final delivery as separate, uncropped target images.
+**Preservation (U-Files):** Collection images shall not include an inline target. The full physical object must be visible with a uniform border of the capture background retained around all edges.
 
-Targets must not be embedded within or captured inline with the source collection object images, unless an exception is explicitly requested and authorized in the project-specific SOW
+**Production / Service (S-Files):** The crop must retain a slight, uniform, and visible border of the capture background around the physical edges of the collection object. Overly tight cropping, flush cropping, or any crop that cuts into the physical boundary of the object is strictly prohibited.
+
+**SOW Exception (Object-Level Targets):** For specific high-value or color-critical materials (for example, fine art), the project-specific SOW may require object-level targets captured inline with each U-File. When required, the target must be fully visible, un-obscured, and flat, without overlapping any portion of the source collection item, and must be cropped entirely out of the S-File and access derivative per the S-File cropping rules above.
+
+#### 2.5.3 Transmissive Materials
+
+For transmissive materials (Section 5), the vendor shall utilize appropriate transmissive targets for the film format and capture system, at the frequency defined in Section 2.5.1, to establish, verify, and document equipment profiles.
+
+Targets must not be embedded within or captured inline with the source collection object images, unless an exception is explicitly requested and authorized in the project-specific SOW.
+
+#### 2.5.4 Target Delivery and Traceability
+
+Calibration target images shall be delivered with each batch as described in Section 7.6. Every collection image must be traceable to the target image(s) captured for its session and setup through the batch target log (Section 7.6) and the `calibrationTarget` field of its JSON sidecar (Section 8.4).
 
 ## 3. Reflective Textual, Manuscript, Bound Volume, and Graphic Materials
 
@@ -104,7 +118,7 @@ Photographic prints may be handled under this category for routine access projec
 | Color mode | RGB | RGB | RGB |
 | Color profile | Adobe RGB (1998) | sRGB | sRGB |
 | Resolution | Minimum 400 PPI for fine-detail material; minimum 300 PPI may be acceptable for modern textual records if approved | Match U-File unless resized by project specification | Typically 3500 px long side; do not upscale smaller originals |
-| Cropping | Full object visible; no cropping into object; border/background retained as specified | Cropped with slim border; no loss of content | Match S-File crop |
+| Cropping | Full object visible; no cropping into object; border/background retained as specified; no inline target unless required by SOW (Section 2.5.2) | Cropped with slim border; no loss of content | Match S-File crop |
 | Orientation | As captured or normalized, project-specific | Correct reading orientation | Correct reading orientation |
 | FADGI Aim | 3-Star minimum; 4-Star for rare/special/fine-detail materials where feasible | Not applicable unless specified | Not applicable |
 | Processing | Minimal; no undocumented enhancement | Approved crop, orientation, deskew, and tonal normalization | Derived from S-File |
@@ -152,7 +166,7 @@ This category includes:
 | Color mode | RGB | RGB | RGB |
 | Color profile | Adobe RGB (1998) | sRGB | sRGB |
 | Resolution | Minimum 600 PPI at original size, or higher for small/fine-detail photographs | Match U-File unless otherwise specified | Typically 3500 px long side; do not upscale smaller originals |
-| Cropping | Full photograph visible; mount/border retained as specified | Cropped with slim border; no loss of content | Match S-File crop |
+| Cropping | Full photograph visible; mount/border retained as specified; no inline target unless required by SOW (Section 2.5.2) | Cropped with slim border; no loss of content | Match S-File crop |
 | FADGI Aim | 4-Star preferred | Not applicable unless specified | Not applicable |
 | Processing | Minimal; faithful reproduction | Approved crop, orientation, and tonal normalization | Derived from S-File |
 
@@ -177,55 +191,57 @@ When versos or associated enclosures are captured, the file naming convention mu
 
 ### 5.1 Included Materials
 
-This category covers transmissive media, divided into two operational tracks based on whether the original source image is a negative or a native positive:
+This category covers transmissive media, divided into two material groups based on whether the original source image is a negative or a native positive. Both groups use the same three-file deliverable structure (Section 5.2); they differ only in whether inversion is required.
 
-**Negative Materials Track:** Black-and-white negatives, color negatives, sheet film negatives, roll film negatives, nitrate negatives, acetate negatives, and glass plate negatives.
+**Negative Materials:** Black-and-white negatives, color negatives, sheet film negatives, roll film negatives, nitrate negatives, acetate negatives, and glass plate negatives.
 
-**Positive Materials Track:** Color transparencies, mounted slides (Kodachrome, Ektachrome, etc.), lantern slides, and glass transparencies.
+**Positive Materials:** Color transparencies, mounted slides (Kodachrome, Ektachrome, etc.), lantern slides, and glass transparencies.
 
 ### 5.2 Preservation and Derivative Concept
 
-To preserve both the physical reality of a transmissive artifact and its human-readable interpretation, different asset counts and processing approaches are required depending on whether the original source media is a negative or a native positive:
+To preserve both the physical reality of a transmissive artifact and its human-readable interpretation, the vendor shall deliver three (3) files per captured image for all transmissive materials: one preservation file (U-File), one production/service file (S-File), and one access JPEG. The U-File records the artifact as it physically exists; the S-File provides its human-readable interpretation; the access JPEG is derived from the S-File.
 
-**For Negative Materials (Film & Glass):** The vendor must maintain parallel production tracks, delivering six (6) files total per physical item: two preservation, two service (one negative, one positive), and two access JPEGs (one negative, one positive). The two mandatory preservation files are defined as follows:
+**For Negative Materials (Film & Glass):**
 
-**Negative Preservation Master (U-File):** A faithful, raw, un-inverted capture of the source negative as a negative image. For color negatives, the integral film base and orange mask must remain fully intact. The primary purpose of this file is to retain the absolute, objective physical and informational content of the film base.
+- **Preservation (U-File) — Raw Negative:** A faithful, raw, un-inverted capture of the source negative as a negative image. For color negatives, the integral film base and orange mask must remain fully intact. The primary purpose of this file is to retain the absolute, objective physical and informational content of the film base.
+- **Production / Service (S-File) — Inverted Positive:** A digitally inverted positive image derived directly from the U-File. This file must be tonally adjusted and optimized for visual interpretation, preserving maximum tonal information across the histogram while strictly avoiding highlight or shadow clipping, excessive contrast compression, or data loss.
+- **Access Derivative — Positive JPEG:** Derived directly from the S-File.
 
-**Positive Preservation Master:** A high-fidelity, digitally inverted positive image derived directly from the raw capture. This master must be tonally adjusted and optimized for visual interpretation, preserving maximum tonal information across the histogram while strictly avoiding highlight or shadow clipping, excessive contrast compression, or data loss.
+No separate positive preservation file, negative service file, or negative access file shall be produced. If a positive rendering must be regenerated in the future, it can be recreated from the U-File using the vendor's documented inversion workflow (Section 5.8).
 
-**For Positive Materials (Slides & Transparencies):** Because these items are natively positive, no inversion or dual-tracking is required. The vendor shall deliver three (3) files total per physical item: one preservation (U-File), one production/service (S-File), and one web display/access JPEG. The preservation master represents a faithful, raw capture of the positive transparency or slide without any undocumented tonal adjustments.
+**For Positive Materials (Slides & Transparencies):** Because these items are natively positive, no inversion is required. The U-File represents a faithful, raw capture of the positive transparency or slide without any undocumented tonal adjustments; the S-File carries approved tonal and color normalization; and the access JPEG is derived from the S-File.
 
-### 5.3 Black-and-White Film Negatives (6-File Dual Track)
+### 5.3 Black-and-White Film Negatives (3-File)
 
-| Feature | Negative Preservation | Positive Preservation | Service Files (Both Negative & Positive required) | Access Derivatives (Both Negative & Positive required) |
-|---|---|---|---|---|
-| File format | TIFF | TIFF | TIFF | JPEG |
-| Compression | Lossless ZIP (Deflate) | Lossless ZIP (Deflate) | Lossless ZIP (Deflate) | Lossy JPEG |
-| Bit depth | 16-bit | 16-bit | 8-bit | 8-bit |
-| Color mode | Grayscale | Grayscale | Grayscale | Grayscale |
-| Color Profile | Grey Gamma 2.2 | Grey Gamma 2.2 | Grey Gamma 2.2 | Grey Gamma 2.2 |
-| Resolution | Project-specific based on film format | Match negative preservation | Match or resize from preservation files | Match or resize from service files |
-| Cropping | Full image area; rebate/edge markings retained if specified; no loss of image content | Cropped/oriented as specified | **Negative Service:** Matches Neg Master crop.<br><br>**Positive Service:** Matches Pos Master crop. | **Negative Access:** Matches Neg Service crop.<br><br>**Positive Access:** Matches Pos Service crop. |
-| Processing | No inversion; no clipping; no undocumented tonal enhancement | Inverted and adjusted for visual clarity; no highlight/shadow clipping | **Negative Service:** Non-inverted; normalized contrast.<br><br>**Positive Service:** Inverted; approved visual optimization. | Derived directly from the corresponding Negative and Positive Service files |
-| FADGI Aim | 4-Star preferred where feasible | Not applicable | Not applicable | Not applicable |
+| Feature | Preservation / U-File (Raw Negative) | Service / S-File (Inverted Positive) | Access Derivative (Positive) |
+|---|---|---|---|
+| File format | TIFF | TIFF | JPEG |
+| Compression | Lossless ZIP (Deflate) | Lossless ZIP (Deflate) | Lossy JPEG |
+| Bit depth | 16-bit | 8-bit; 16-bit may be specified in the SOW | 8-bit |
+| Color mode | Grayscale | Grayscale | Grayscale |
+| Color Profile | Grey Gamma 2.2 | Grey Gamma 2.2 | Grey Gamma 2.2 |
+| Resolution | Project-specific based on film format | Match U-File pixel dimensions | Typically 3500 px long side; do not upscale smaller originals |
+| Cropping | Full image area; rebate/edge markings retained if specified; no loss of image content | Oriented as specified; cropped to image frame with a slight safety margin, or rebate retained, per SOW | Match S-File crop |
+| Processing | No inversion; no clipping; no undocumented tonal enhancement | Inverted and tonally adjusted for visual clarity using the documented inversion workflow (Section 5.8); no highlight/shadow clipping | Derived directly from S-File |
+| FADGI Aim | 4-Star preferred where feasible | Not applicable unless specified | Not applicable |
 
-### 5.4 Color Film Negatives (6-File Dual Track)
+### 5.4 Color Film Negatives (3-File)
 
-| Feature | Negative Preservation | Positive Preservation | Service Files (Both Negative & Positive required) | Access Derivatives (Both Negative & Positive required) |
-|---|---|---|---|---|
-| File format | TIFF | TIFF | TIFF | JPEG |
-| Compression | Lossless ZIP (Deflate) | Lossless ZIP (Deflate) | Lossless ZIP (Deflate) | Lossy |
-| Bit depth | 16-bit per channel | 16-bit per channel | 8-bit per channel | 8-bit per channel |
-| Color mode | RGB | RGB | RGB | RGB |
-| Color profile | Adobe RGB (1998) | Adobe RGB (1998) | sRGB | sRGB |
-| Resolution | Native optical resolution specified by film format | Match corresponding preservation | Match corresponding preservation | Typically 3500 px long side unless otherwise specified |
-| Cropping | Full film frame visible; full rebate and edge markings retained. | Oriented as specified; may be cropped to image frame per SOW. | **Neg Service:** Matches Neg Master crop.<br><br>**Pos Service:** Matches Pos Master crop. | Matches corresponding Service Master crop exactly. |
-| Processing | Raw capture; no corrections. Orange mask fully intact. | Digitally inverted, orange mask neutralized, color-corrected. No clipping. | Approved contrast and color-balance normalization. | Derived directly from corresponding Service files. |
-| FADGI Aim | 4-Star preferred where feasible | Not applicable | Not applicable | Not applicable |
+| Feature | Preservation / U-File (Raw Negative) | Service / S-File (Inverted Positive) | Access Derivative (Positive) |
+|---|---|---|---|
+| File format | TIFF | TIFF | JPEG |
+| Compression | Lossless ZIP (Deflate) | Lossless ZIP (Deflate) | Lossy JPEG |
+| Bit depth | 16-bit per channel | 8-bit per channel; 16-bit per channel may be specified in the SOW | 8-bit per channel |
+| Color mode | RGB | RGB | RGB |
+| Color profile | Adobe RGB (1998) | sRGB | sRGB |
+| Resolution | Native optical resolution specified by film format | Match U-File pixel dimensions | Typically 3500 px long side; do not upscale smaller originals |
+| Cropping | Full film frame visible; full rebate and edge markings retained. | Oriented as specified; may be cropped to image frame per SOW. | Match S-File crop |
+| Processing | Raw capture; no corrections. Orange mask fully intact. | Digitally inverted using the documented inversion workflow (Section 5.8); orange mask neutralized; approved contrast and color-balance normalization. No clipping. | Derived directly from S-File |
+| FADGI Aim | 4-Star preferred where feasible | Not applicable unless specified | Not applicable |
 
-### 5.5 Color Transparencies and Mounted Slides (3-File Single Track)
+### 5.5 Color Transparencies and Mounted Slides (3-File)
 
-This section applies to natively positive film transmissive materials (e.g., Kodachrome, Ektachrome, slides).
+This section applies to natively positive film transmissive materials (e.g., Kodachrome, Ektachrome, slides). These materials follow the same three-file structure as negative materials, without inversion.
 
 | Feature | Preservation / U-File | Service / S-File | Access Derivative |
 |---|---|---|---|
@@ -243,13 +259,13 @@ This section applies to natively positive film transmissive materials (e.g., Kod
 
 Glass materials require specialized handling and will be mapped to the file structures established above via individual project SOWs:
 
-**Glass Plate Negatives:** Shall follow the six (6) file dual-track role structure, inversion logic, and bit-depth specifications outlined for film negatives in Section 5.3 (Grayscale) or Section 5.4 (Color).
+**Glass Plate Negatives:** Shall follow the three (3) file structure, inversion logic, and bit-depth specifications outlined for film negatives in Section 5.3 (Grayscale) or Section 5.4 (Color).
 
-**Glass Transparencies and Lantern Slides:** Shall follow the three (3) file single-track role structure outlined for positive transmissive materials in Section 5.5.
+**Glass Transparencies and Lantern Slides:** Shall follow the three (3) file structure outlined for positive transmissive materials in Section 5.5, without inversion.
 
 #### 5.6.1 Technical Modifications for Glass Substrates
 
-Regardless of the file track utilized, all glass-based materials must adhere to the following baseline modifications:
+Regardless of material group, all glass-based materials must adhere to the following baseline modifications:
 
 **Resolution:** Sampling frequency shall be defined in the project SOW relative to the physical dimensions of the glass plate (typically a minimum of 400 to 600 PPI natively), without digital interpolation.
 
@@ -274,7 +290,7 @@ Specific equipment may be proposed by the vendor, but the Scope of Work should d
 
 ### 5.8 Inversion and Tonal Adjustment Requirements
 
-For negative-to-positive conversions, the vendor shall provide a fully documented, repeatable inversion workflow. Positive files must be visually optimized for immediate display while retaining full tonal representation across the histogram.
+For negative materials, the S-File is the only inverted deliverable. The vendor shall provide a fully documented, repeatable inversion workflow, sufficient to allow a comparable positive to be regenerated from the U-File. Inverted S-Files must be visually optimized for immediate display while retaining full tonal representation across the histogram.
 
 The vendor shall avoid:
 
@@ -347,17 +363,17 @@ Aperture cards and microforms containing technical drawings, maps, or oversized 
 
 ## 7. File Naming and Directory Structure
 
-### 7.1 General Naming Variations
+### 7.1 General Naming Convention
 
-All files delivered under this agreement shall follow a consistent, underscore-delimited naming convention based on the Library-issued 14-digit barcode identifier (pattern: `33433\d{9}`). Filenames shall use one of the following two structures:
+All collection files delivered under this agreement shall follow a consistent, underscore-delimited naming convention based on the Library-issued 14-digit barcode identifier (pattern: `33433\d{9}`). All material categories (reflective, transmissive, and microform) use a single filename structure:
 
-1. **Standard Workflow (Reflective Materials, Slides, Transparencies, and Microform):**  
-   `[barcode]_[side-or-sequence]_[role].[extension]`
+`[barcode]_[side-or-sequence]_[role].[extension]`
 
-2. **Dual-Track Negative Workflow (Film and Glass Negatives Only):**  
-   `[barcode]_[component]_[side-or-sequence]_[role].[extension]`
+No component code is used. For negative materials, the role code alone identifies the rendering: the `pres` file is always the raw, un-inverted negative, and the `serv` and `access` files are always the inverted positive.
 
-Multi-unit intellectual segmentation does not create a separate filename pattern. When a single physical item contains multiple distinct intellectual units, files shall retain the applicable standard filename and shall be organized into unit subdirectories within the barcode-level bag, as described in Section 7.5.
+Multi-unit intellectual segmentation does not create a separate filename pattern. When a single physical item contains multiple distinct intellectual units, files shall retain the standard filename and shall be organized into unit subdirectories within the barcode-level bag, as described in Section 7.5.
+
+Calibration target images are not tied to a single barcode and follow the separate batch-level convention in Section 7.6.
 
 **Zero-Padding:** All page, frame, and asset sequences must be zero-padded to a strict five-digit (5) width (e.g., `00001`). Unit directory identifiers must be zero-padded to a strict three-digit (3) width (e.g., `u001`).
 
@@ -376,21 +392,20 @@ For multi-unit items:
 
 For example, if `u001` contains physical frames 1–980 and `u002` contains physical frames 981–1650, the final frame in `u001` shall use sequence `00980`, and the first frame in `u002` shall use sequence `00981`. If the TIFF files are later gathered from all unit directories and sorted by filename, they will retain the original physical order of the complete item.
 
-### 7.2 Naming Elements, Components, and Role Codes
+### 7.2 Naming Elements and Role Codes
 
 | Element | Code / Term | Description |
 |---|---|---|
 | Barcode | `33433\d{9}` | The 14-digit unique identifier supplied by the Library. The barcode also names the root BagIt directory. |
-| Component (Negatives Only) | `negative`<br><br>`positive` | Used strictly for negative media to differentiate the raw, un-inverted capture (`negative`) from the digitally inverted track (`positive`). Omitted for standard reflective and natively positive items. |
 | Unit Directory (Multi-Unit Items Only) | `u001` to `u999` | A three-digit, zero-padded subdirectory beneath `data/` used to separate distinct intellectual units within one physical barcode-level object. The unit identifier is not included in asset filenames. |
 | Side or Sequence | `r`<br><br>`v`<br><br>`00001` to `99999` | Recto (`r`) or verso (`v`) for two-sided flat objects or photographic prints.<br><br>For sequential materials, a five-digit, zero-padded absolute index across the complete physical barcode-level object. The sequence must not reset at a unit boundary. |
-| Role | `pres`<br><br>`serv`<br><br>`access`<br><br>`ocr` | Preservation (U-File; 16-bit lossless ZIP TIFF).<br><br>Production / Service (S-File; cropped, color-normalized TIFF or JPEG2000).<br><br>Access Derivative / Searchable Package (Lossy JPEG or Searchable PDF).<br><br>Text Derivative (ALTO XML, hOCR, or plain text coordinates). |
+| Role | `pres`<br><br>`serv`<br><br>`access`<br><br>`ocr` | Preservation (U-File; lossless ZIP TIFF at the bit depth specified for the material type; for negative materials, the raw un-inverted negative).<br><br>Production / Service (S-File; cropped, color-normalized TIFF or JPEG2000; for negative materials, the inverted positive).<br><br>Access Derivative / Searchable Package (Lossy JPEG or Searchable PDF).<br><br>Text Derivative (ALTO XML, hOCR, or plain text coordinates). |
 
 ### 7.3 Mandatory Sidecar Metadata Requirements
 
 The vendor shall deliver file-level metadata utilizing individual, matching JSON sidecar files for every primary digital asset produced. Standing or bulk metadata files delivered in lieu of individual sidecars do not satisfy this requirement.
 
-**Strict 1:1 Asset Pairing:** Every single image, document, or derivative file delivered—including all preservation masters, service masters, access files, and OCR files—must be accompanied by exactly one corresponding JSON file. Combining or nesting metadata for multiple files into a single master JSON array or bulk manifest is strictly prohibited under this requirement.
+**Strict 1:1 Asset Pairing:** Every single image, document, or derivative file delivered—including all preservation masters, service masters, access files, and OCR files—must be accompanied by exactly one corresponding JSON file. Combining or nesting metadata for multiple files into a single master JSON array or bulk manifest is strictly prohibited under this requirement. Calibration target images delivered under Section 7.6 are documented by the batch target log and are exempt from this requirement.
 
 **Exact Character Matching:** The filename of the JSON sidecar must match the base filename of its paired asset character-for-character, shifting only the file extension to lowercase `.json`. For example, `[filename]_pres.tif` must be paired with `[filename]_pres.json`, and `[filename]_access.jpg` must be paired with `[filename]_access.json`. Any case mismatches, truncation, or spacing discrepancies between the asset file and its sidecar file will result in mandatory batch rework.
 
@@ -400,7 +415,7 @@ The vendor shall deliver file-level metadata utilizing individual, matching JSON
 
 ### 7.4 Delivery Examples
 
-#### Scenario A: Standard Reflective Photo Print with Front and Back (No Component Code)
+#### Scenario A: Standard Reflective Photo Print with Front and Back
 
 **Barcode ID:** `33433123456789`
 
@@ -408,12 +423,13 @@ The vendor shall deliver file-level metadata utilizing individual, matching JSON
 - **Front (Recto) Access JPEG & Sidecar:** `33433123456789_r_access.jpg` and `33433123456789_r_access.json`
 - **Back (Verso) Preservation Master & Sidecar:** `33433123456789_v_pres.tif` and `33433123456789_v_pres.json`
 
-#### Scenario B: Complex Dual-Track Transmissive Negative (Component Required)
+#### Scenario B: Transmissive Negative (Three Files)
 
 **Barcode ID:** `33433987654321`
 
-- **Raw Negative Preservation Master & Sidecar:** `33433987654321_negative_00001_pres.tif` and `33433987654321_negative_00001_pres.json`
-- **Inverted Positive Preservation Master & Sidecar:** `33433987654321_positive_00001_pres.tif` and `33433987654321_positive_00001_pres.json`
+- **Raw Negative Preservation Master (U-File) & Sidecar:** `33433987654321_00001_pres.tif` and `33433987654321_00001_pres.json`
+- **Inverted Positive Service Master (S-File) & Sidecar:** `33433987654321_00001_serv.tif` and `33433987654321_00001_serv.json`
+- **Positive Access JPEG & Sidecar:** `33433987654321_00001_access.jpg` and `33433987654321_00001_access.json`
 
 #### Scenario C: Microfilm Reel Containing Multiple Distinct Intellectual Units
 
@@ -429,7 +445,7 @@ The unit directory changes at the intellectual boundary, but the filename sequen
 
 ### 7.5 Directory Structure: BagIt Packaging Rules
 
-**One Bag per Barcode:** Each unique physical barcode identifier shall be delivered as one independent, self-contained, BagIt-compliant directory named exactly by its barcode (for example, `33433987654321/`). A barcode-level object must not be divided into multiple bags solely because it contains multiple intellectual units.
+**One Bag per Barcode:** Each unique physical barcode identifier shall be delivered as one independent, self-contained, BagIt-compliant directory named exactly by its barcode (for example, `33433987654321/`). A barcode-level object must not be divided into multiple bags solely because it contains multiple intellectual units. Calibration target images are delivered separately in a batch-level target bag (Section 7.6), not within barcode-level bags.
 
 **Multi-Unit Payload Organization:** When a barcode-level object contains distinct intellectual units, the units shall be represented as subdirectories beneath the single bag's `data/` directory. Unit directories shall be named `u001`, `u002`, and so forth, in the order in which the units first appear on the physical carrier. Descriptive titles shall be recorded in metadata rather than embedded in directory names.
 
@@ -459,7 +475,7 @@ The unit directory changes at the intellectual boundary, but the filename sequen
     └── 33433123456789_v_access.json             <-- Matching sidecar JSON
 ```
 
-#### Example 2: Complex Dual-Track Negative Directory Layout (Frame 1 of Roll)
+#### Example 2: Transmissive Negative Directory Layout (Frame 1 of Roll)
 
 ```text
 33433987654321/                                  <-- Root folder named by barcode
@@ -467,18 +483,12 @@ The unit directory changes at the intellectual boundary, but the filename sequen
 ├── manifest-md5.txt                             <-- Checksums for all files beneath /data
 ├── bag-info.txt                                 <-- Bag administrative metadata
 └── data/                                        <-- Payload directory
-    ├── 33433987654321_negative_00001_pres.tif   <-- Raw negative preservation master
-    ├── 33433987654321_negative_00001_pres.json  <-- Matching sidecar JSON
-    ├── 33433987654321_positive_00001_pres.tif   <-- Inverted positive preservation master
-    ├── 33433987654321_positive_00001_pres.json  <-- Matching sidecar JSON
-    ├── 33433987654321_negative_00001_serv.tif   <-- Raw negative service master
-    ├── 33433987654321_negative_00001_serv.json  <-- Matching sidecar JSON
-    ├── 33433987654321_positive_00001_serv.tif   <-- Inverted positive service master
-    ├── 33433987654321_positive_00001_serv.json  <-- Matching sidecar JSON
-    ├── 33433987654321_negative_00001_access.jpg <-- Raw negative access image
-    ├── 33433987654321_negative_00001_access.json <-- Matching sidecar JSON
-    ├── 33433987654321_positive_00001_access.jpg <-- Inverted positive access image
-    └── 33433987654321_positive_00001_access.json <-- Matching sidecar JSON
+    ├── 33433987654321_00001_pres.tif            <-- Raw negative preservation master (U-File)
+    ├── 33433987654321_00001_pres.json           <-- Matching sidecar JSON
+    ├── 33433987654321_00001_serv.tif            <-- Inverted positive service master (S-File)
+    ├── 33433987654321_00001_serv.json           <-- Matching sidecar JSON
+    ├── 33433987654321_00001_access.jpg          <-- Positive access image (from S-File)
+    └── 33433987654321_00001_access.json         <-- Matching sidecar JSON
 ```
 
 #### Example 3: Multi-Unit Microfilm Directory Layout (Two Pamphlets on One Reel)
@@ -517,6 +527,32 @@ In this example, `u001` contains frames `00001`–`00980`, and `u002` contains f
         └── 33433555554444_01650_pres.json       <-- Matching sidecar JSON
 ```
 
+### 7.6 Calibration Target Delivery
+
+Because calibration targets are captured per session, batch, material type/format, and setup change (Section 2.5.1) rather than per item, target images are delivered in one separate batch-level BagIt bag per delivery batch, alongside the barcode-level bags.
+
+**Bag Name:** `[project_code]_[batch_id]_targets/`
+
+**Target Filename:** `[project_code]_[batch_id]_[YYYYMMDD]_[nnn]_target.tif`, where `YYYYMMDD` is the capture date and `nnn` is a three-digit, zero-padded counter (e.g., `001`) that increments with each new target capture on that date.
+
+**Format:** Uncropped TIFF, lossless ZIP (Deflate), at the same bit depth, color mode, color profile, and resolution as the U-Files the target represents.
+
+**Batch Target Log:** The bag's `data/` directory shall include a `target_log.csv` with one row per target image, recording at minimum: target filename, target type (e.g., ISA Object Target, transmissive target), capture date and time, material type/format, capture device and lens, capture setup notes, and the barcodes captured under that target.
+
+#### Example 4: Batch-Level Calibration Target Bag
+
+```text
+PRJ001_B003_targets/                             <-- One target bag per delivery batch
+├── bagit.txt                                    <-- BagIt declaration
+├── manifest-md5.txt                             <-- Checksums for all files beneath /data
+├── bag-info.txt                                 <-- Bag administrative metadata
+└── data/                                        <-- Payload directory
+    ├── PRJ001_B003_20260112_001_target.tif      <-- Session start: bound volumes
+    ├── PRJ001_B003_20260112_002_target.tif      <-- Setup change: loose manuscripts
+    ├── PRJ001_B003_20260113_001_target.tif      <-- New session: bound volumes
+    └── target_log.csv                           <-- Maps each target to its setup and barcodes
+```
+
 ## 8. Embedded Metadata and External Metadata
 
 ### 8.1 General Approach
@@ -547,7 +583,7 @@ Cryptographic checksums used for file fixity validation must be delivered via th
 
 ### 8.4 External Metadata Workflow and JSON Schema Validation
 
-To generate the mandatory 1:1 file-level JSON sidecars required by Section 7.4, the vendor shall execute a three-phase metadata aggregation and synthesis workflow:
+To generate the mandatory 1:1 file-level JSON sidecars required by Section 7.3, the vendor shall execute a three-phase metadata aggregation and synthesis workflow:
 
 #### Phase 1: Library-Supplied Source Baseline
 
@@ -566,7 +602,7 @@ Per the **[JSON Sidecar Schema Specification]({{< relref "json_schema_sidecar" >
 
 - **Asset Metadata (`asset`):** The exact `referenceFilename` (strictly validated against the project naming regex pattern) and the designated `fileRole` (`pres`, `serv`, `access`, or `ocr`).
 - **Sequential Capture and Unit Tracking (`source.sequence`):** The integer `sequenceNumber` (for example, `24`, rendered as `00024` in the filename), the applicable `unitIndex`, the two-sided object `side` indicator (`r` for recto, `v` for verso), and a human-readable `sequenceLabel` depicting physical reality (for example, `"Recto"`, `"Page 42"`, or `"Front Cover"`). For sequential multi-unit items, `sequenceNumber` must represent the absolute physical sequence across the complete barcode-level object and must not reset when `unitIndex` changes.
-- **Digitization Process Audit (`digitizationProcess`):** Granular hardware and software audit trails, including `captureDevice` (`manufacturer`, `model`, `lens`, `serialNumber`), `captureSoftware` (`manufacturer`, `productName`, `version`), and the specific optical `calibrationTarget` utilized during the capture session.
+- **Digitization Process Audit (`digitizationProcess`):** Granular hardware and software audit trails, including `captureDevice` (`manufacturer`, `model`, `lens`, `serialNumber`), `captureSoftware` (`manufacturer`, `productName`, `version`), and the specific optical `calibrationTarget` utilized during the capture session, which must correspond to a target image listed in the batch target log (Section 7.6).
 - **Operator & Organization Tracking (`digitizer`):** Vendor administrative data, including `operator` (`firstName`, `lastName`) and `organization` (`name`).
 
 *(Note: To maintain separation of concerns, file sizes, pixel dimensions, and ICC profiles remain embedded within image headers per Section 8.2, while MD5 cryptographic checksums remain strictly within external BagIt manifests per Section 8.3. Unit membership is represented by the `data/u###/` payload path and the corresponding unit metadata; it is not encoded in the asset filename.)*
@@ -602,6 +638,7 @@ The vendor shall perform quality control before delivery. Unless otherwise speci
 - Pixel dimensions
 - Corrupt or unreadable files
 - Manifest completeness
+- Calibration target images present for every capture session, material type/format, and setup change, with a complete batch target log
 - OCR deliverable presence, if applicable.
 
 ### 9.2 Vendor Visual QC
@@ -644,13 +681,13 @@ Before mass production, the Library may review a pilot batch. The pilot batch sh
 - 25–50 images, or another agreed sample size
 - Multiple formats and conditions
 - Fronts/backs or rectos/versos
-- Negative and positive versions for transmissive materials
+- For negative materials, raw negative U-Files with their inverted positive S-Files and access JPEGs
 - OCR output, if applicable
 - Metadata records
 - File manifests
 - Checksum manifests
 - QC reports
-- Target images.
+- Calibration target images and batch target log.
 
 The Library may use the pilot to approve:
 
@@ -662,6 +699,7 @@ The Library may use the pilot to approve:
 - Multi-unit boundaries, unit directory assignments, and absolute sequence continuity, where applicable
 - Metadata structure
 - Negative inversion look and tonal handling
+- Target capture frequency and target log structure
 - OCR package structure
 - QC reporting format.
 
@@ -686,6 +724,7 @@ The vendor shall correct vendor-responsible errors at no additional cost. Rework
 - Unauthorized image processing
 - Clipped tonal values
 - Incorrect negative inversion
+- Missing calibration target images, or collection images that cannot be traced to a target in the batch target log
 - Incomplete metadata
 - Incorrect OCR package structure
 - Incomplete or inaccurate manifests
