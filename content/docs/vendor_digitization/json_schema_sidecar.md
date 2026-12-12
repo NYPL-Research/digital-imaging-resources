@@ -17,6 +17,13 @@ The authoritative JSON Schema is maintained as a separate, publicly accessible f
 - **Public schema:** [digitized_image_schema.json](https://nypl-research.github.io/digital-imaging-resources/schemas/digitized_image_schema.json)
 - **Sample Photograph Sidecar (Single-Unit):** [sample_photograph_sidecar.json](/digital-imaging-resources/templates/sample_photograph_sidecar.json)
 - **Sample Split Microfilm Sidecar (Multi-Unit):** [sample_split_microfilm_sidecar.json](/digital-imaging-resources/templates/sample_split_microfilm_sidecar.json)
+- **Sample Archival Box Sidecars (Container-Level):** [negative frame in a folder](/digital-imaging-resources/templates/sample_archival_box_negative_sidecar.json) · [contact sheet verso in a folder](/digital-imaging-resources/templates/sample_archival_box_contact_sheet_sidecar.json)
+
+The current schema version is **1.1**. Record the version used in `administrative.schemaVersion`. Version 1.1:
+
+- adds container-level packaging for archival boxes (Section 3.3);
+- aligns filenames with the three-file transmissive model in the Digital Asset Specifications: the `negative` and `positive` filename components are no longer accepted (Section 3.1); and
+- requires `digitizationProcess.calibrationTarget` to name the batch-level target image used for the capture (Section 3.5).
 
 The public URL must return the raw JSON Schema document rather than an HTML page, redirect, or error response.
 
@@ -44,10 +51,10 @@ Every sidecar must contain the following six top-level objects:
    Bibliographic and archival identifiers mapped from the Library-supplied inventory spreadsheet, such as `barcode`, `divisionCode`, `bnumber`, and `shelf_locator` (or classmark).
 
 4. **`source`**  
-   Physical-source characteristics observed at capture, including the controlled object type and format pairing and sequential capture data such as `sequenceNumber`, `unitIndex`, `unitTitle`, `side`, and `sequenceLabel`.
+   Physical-source characteristics observed at capture, including the controlled object type and format pairing, the bag's `packagingLevel` (`item` or `container`), and sequential capture data such as `sequenceNumber`, `unitIndex`, `unitType`, `unitTitle`, `unitAspaceComponentId`, `side`, and `sequenceLabel`.
 
 5. **`digitizationProcess`**  
-   Technical metadata describing the capture device, lens, capture software, equipment identifiers, and calibration targets.
+   Technical metadata describing the capture device, lens, capture software, and equipment identifiers, plus the filename of the calibration target image captured for the session and setup (`calibrationTarget`; see Section 3.5).
 
 6. **`digitizer`**  
    Administrative information identifying the operator and vendor organization responsible for capture.
@@ -63,15 +70,13 @@ To support reliable automated ingest and validation, the `referenceFilename` pro
 The base filename pattern is:
 
 ```regex
-^33433\d{9}_(?:(?:negative|positive)_)?(?:[rv]|\d{5})_(?:pres|serv|access|ocr)\.[a-z0-9]+$
+^33433\d{9}_(?:[rv]|\d{5})_(?:pres|serv|access|ocr)\.[a-z0-9]+$
 ```
 
-The pattern supports the following two filename structures:
+Every material category, including transmissive film and glass, uses one filename structure:
 
 ```text
 [barcode]_[side-or-sequence]_[role].[extension]
-
-[barcode]_[negative-or-positive]_[side-or-sequence]_[role].[extension]
 ```
 
 Multi-unit identifiers such as `u001` and `u002` are **not included in filenames**. Multi-unit membership is represented by the asset’s enclosing directory and by the `source.sequence.unitIndex` property in its JSON sidecar.
@@ -81,18 +86,16 @@ Multi-unit identifiers such as `u001` and `u002` are **not included in filenames
 - **Barcode — `33433\d{9}`**  
   A 14-digit NYPL barcode beginning with `33433`.
 
-- **Negative-source component — `negative|positive`**  
-  Used only for parallel files derived from a physical film or glass negative:
-  - `negative` identifies the faithful, non-inverted representation of the source negative;
-  - `positive` identifies the digitally inverted positive representation derived from that negative.
-
-  These components do not describe all materials that happen to display as positive images. They must not be used for photographic prints, slides, transparencies, reflective materials, or other natively positive source objects.
+- **No negative/positive component**  
+  Transmissive materials follow the three-file model (Digital Asset Specifications, Section 5.2). For a negative, one capture produces the raw, un-inverted negative as the `pres` file and the inverted positive as the `serv` file, with a positive `access` JPEG derived from the `serv` file. All three share one sequence number, and the role code alone identifies the rendering. Earlier drafts added `negative` or `positive` to the filename; those names are no longer valid.
 
 - **Side or sequence — `[rv]|\d{5}`**  
   Either:
   - `r` for recto;
   - `v` for verso; or
   - a five-digit, zero-padded sequence number such as `00001` or `00981`.
+
+  The `r`/`v` form names the two sides of a single object delivered under its own barcode. Inside a container-level bag, every file uses a sequence number, and the side is recorded in `source.sequence.side` (Section 3.3).
 
 - **File role — `pres|serv|access|ocr`**  
   One of the four approved delivery roles:
@@ -110,14 +113,16 @@ Multi-unit identifiers such as `u001` and `u002` are **not included in filenames
 33433123456789_r_pres.tif
 33433123456789_v_access.jpg
 33433123456789_00001_serv.tif
-33433987654321_negative_00001_pres.tif
-33433987654321_positive_00001_access.jpg
+33433987654321_00001_pres.tif        (raw negative)
+33433987654321_00001_serv.tif        (inverted positive of the same frame)
 33433555554444_00981_ocr.xml
+33433222333444_00141_pres.tif        (frame in folder u003 of a container-level box)
 ```
 
 #### Invalid examples
 
 ```text
+33433987654321_negative_00001_pres.tif   (negative/positive components are not used)
 33433123456789_positive_r_pres.tif
 33433123456789_R_pres.tif
 33433123456789_1_pres.tif
@@ -126,21 +131,21 @@ Multi-unit identifiers such as `u001` and `u002` are **not included in filenames
 nypl_33433123456789_00001_pres.tif
 33433123456789_00001_master.tif
 33433123456789_00001_pres.TIF
+33433222333444_r_pres.tif            (r/v form inside a container-level bag)
 ```
 
 The filename pattern must be encoded with doubled backslashes when stored as a JSON string inside the schema:
 
 ```json
 {
-  "pattern": "^33433\\d{9}_(?:(?:negative|positive)_)?(?:[rv]|\\d{5})_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
+  "pattern": "^33433\\d{9}_(?:[rv]|\\d{5})_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
 }
 ```
 
-The schema applies additional conditional validation based on `source.object.format`:
+The schema applies additional conditional validation:
 
-- When the physical source is a black-and-white negative, color negative, or glass plate negative, `referenceFilename` must include either `negative` or `positive`.
-- For all other source formats, `referenceFilename` must not include either component.
 - The suffix in `referenceFilename` must agree with `asset.fileRole`. For example, an asset with `"fileRole": "pres"` must have a filename ending in `_pres` followed by its extension.
+- When `source.packagingLevel` is `container`, `referenceFilename` must use a five-digit sequence number (not `r` or `v`), and `source.sequence` must include `unitIndex` and `sequenceNumber`.
 
 ### 3.2 Multi-Unit Directory and Sequence Rules
 
@@ -209,7 +214,64 @@ The JSON sidecar for the first frame in `u002` would therefore include:
 
 The integer `sequenceNumber` is stored as `981` in JSON. Its filename representation is zero-padded to five digits as `00981`.
 
-### 3.3 Controlled-Vocabulary Validation
+### 3.3 Container-Level Packaging (Archival Boxes)
+
+When an archival box is digitized as a whole, the **box barcode** names the bag and every file, and each folder (or envelope, sleeve, packet, or loose item) in the box is delivered as a unit directory. This is the same structure as Section 3.2, applied to physical groupings instead of intellectual works:
+
+```text
+33433222333444/                      <-- Box barcode
+└── data/
+    ├── u001/                        <-- Folder 1
+    ├── u002/                        <-- Folder 2
+    └── u003/                        <-- Folder 3
+```
+
+Every sidecar in a container-level bag:
+
+- sets `source.packagingLevel` to `container`;
+- records the unit in `source.sequence`: `unitIndex` (required; matches the `u###` directory), `unitType` (`folder`, `envelope`, `sleeve`, `packet`, `item`, or `other`), `unitTitle`, and, when supplied on the inventory, `unitAspaceComponentId`;
+- uses an absolute `sequenceNumber` that runs continuously across the whole box, in physical order, and never restarts at a folder boundary;
+- names the file with that five-digit sequence number and records `side` (`r` or `v`) when the image shows one side of a two-sided object; and
+- describes in `source.object` the object **this image** shows, not the box. A folder of mixed materials therefore contains sidecars with different object types and formats.
+
+For example, the third folder of a theater-records box holds contact sheets and 35mm negative strips. The verso of the first contact sheet and the fourth frame of the second negative strip are recorded as:
+
+```json
+"source": {
+  "object": { "type": "reflective photographic", "format": "photographic print" },
+  "packagingLevel": "container",
+  "sequence": {
+    "unitIndex": 3,
+    "unitType": "folder",
+    "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+    "unitAspaceComponentId": "aspace_ao_7a91f0",
+    "sequenceNumber": 128,
+    "side": "v",
+    "sequenceLabel": "Contact sheet 1, verso"
+  }
+}
+```
+
+```json
+"source": {
+  "object": { "type": "transmissive photographic", "format": "black-and-white negative" },
+  "packagingLevel": "container",
+  "sequence": {
+    "unitIndex": 3,
+    "unitType": "folder",
+    "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+    "unitAspaceComponentId": "aspace_ao_7a91f0",
+    "sequenceNumber": 141,
+    "sequenceLabel": "35mm negative strip 2, frame 4"
+  }
+}
+```
+
+Complete examples: [sample_archival_box_contact_sheet_sidecar.json](/digital-imaging-resources/templates/sample_archival_box_contact_sheet_sidecar.json) and [sample_archival_box_negative_sidecar.json](/digital-imaging-resources/templates/sample_archival_box_negative_sidecar.json).
+
+Folders marked not to digitize on the inventory keep their unit number but have no directory in the bag, so gaps in the unit directories are expected when the inventory accounts for them. When `packagingLevel` is omitted, it is treated as `item`, and all Version 1.0 rules apply unchanged.
+
+### 3.4 Controlled-Vocabulary Validation
 
 The schema uses conditional JSON Schema logic, including `oneOf`, to enforce approved pairings between `source.object.type` and `source.object.format`.
 
@@ -224,6 +286,24 @@ For example, when a sidecar declares:
 the corresponding `format` value must be one of the formats explicitly permitted for that object type. An unsupported value will cause schema validation to fail.
 
 Vendors must use the exact spelling, capitalization, and punctuation defined by the schema. Local synonyms, abbreviations, or alternate labels are not permitted unless the Library approves a schema revision.
+
+### 3.5 Calibration Target Traceability
+
+Calibration targets are captured as separate images at the session and batch level, not inline with collection images, and are delivered in one batch-level target bag per delivery batch (Digital Asset Specifications, Sections 2.5 and 7.6).
+
+Every sidecar must name, in `digitizationProcess.calibrationTarget`, the target image captured for that file's session, material type/format, and capture setup, using the target's exact delivered filename:
+
+```json
+"digitizationProcess": {
+  "captureDevice": { "manufacturer": "Example Imaging", "model": "Film Capture Station 4" },
+  "captureSoftware": { "manufacturer": "Example Imaging", "productName": "Capture Suite" },
+  "calibrationTarget": "VDS_2026_007_B003_20260112_003_target.tif"
+}
+```
+
+The schema checks that the value follows the target filename pattern, `[project_code]_[batch_id]_[YYYYMMDD]_[nnn]_target.tif`. Delivery validation must also confirm that the named file exists in the batch's target bag and that `target_log.csv` lists the file's barcode under that target.
+
+When one folder or item is captured under several setups (for example, a container-level folder holding paper, prints, and negative strips captured at different stations), each sidecar names the target for its own setup.
 
 ---
 
@@ -284,7 +364,7 @@ Validation errors identify the affected instance path, schema path, failed keywo
 - a malformed filename;
 - a filename that does not match `referenceFilename`;
 - a mismatch between `asset.fileRole` and the filename suffix;
-- an invalid use or omission of the `negative` or `positive` filename component.
+- a `calibrationTarget` that is missing or is not a target filename.
 
 For more readable output, add:
 
@@ -473,7 +553,10 @@ The vendor’s delivery-validation workflow must therefore perform additional ch
 - confirming that sequence numbers remain continuous across unit-directory boundaries;
 - confirming that sequence numbering does not restart within each unit;
 - confirming that every file listed in the BagIt payload is included in the applicable checksum manifest;
-- confirming that no asset is duplicated or omitted when files are grouped into unit directories.
+- confirming that no asset is duplicated or omitted when files are grouped into unit directories;
+- for container-level bags, confirming that every sidecar in the bag declares `packagingLevel: "container"`, that every unit marked for digitization on the inventory has a directory, that no directory exists for a unit marked not to digitize, and that `unitTitle`, `unitType`, and `unitAspaceComponentId` match the inventory row for that unit;
+- confirming that the `pres`, `serv`, and `access` files of one capture share the same sequence number;
+- confirming that every `calibrationTarget` names a target image present in the batch target bag, and that `target_log.csv` lists the sidecar's barcode under that target.
 
 ---
 

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """
-NYPL Vendor Digital Imaging — Inventory Metadata Template Generator (v4)
+NYPL Vendor Digital Imaging — Inventory Metadata Template Generator (v5, schema 1.1)
 Generates a schema-compliant Excel workbook with:
   1. Instructions & Guidelines tab (Active on open, includes Division Code lookup table)
   2. Inventory Template tab (3-row header block, 100 pre-formatted data entry rows & drop-downs)
+     v5 adds container-level digitization (archival boxes delivered as one bag with folder units):
+     packaging_level, unit_type, unit_aspace_component_id, [INFO] formats_present, [INFO] digitize.
+     Column letters are computed from TEMPLATE_STRUCTURE, so instructions and drop-downs stay aligned.
   3. Hidden Schema Reference tab (Source data for dependent drop-down validation)
 """
 
@@ -13,8 +16,52 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
 
+# Ordered columns: (header, REQUIRED/OPTIONAL, short description shown in row 6).
+# Headers starting with "[INFO]" are planning fields that are never written to sidecars.
+TEMPLATE_STRUCTURE = [
+    ("barcode", "REQUIRED", "14-digit code"),
+    ("item_title", "OPTIONAL", "plain text, no formatting"),
+    ("project_code", "REQUIRED", "assigned by VDS team"),
+    ("funding_source", "REQUIRED", "assigned by VDS team"),
+    ("collection_id", "REQUIRED", "3-7 digit code, not classmark"),
+    ("division_code", "REQUIRED", "choose from dropdown"),
+    ("shelf_locator", "OPTIONAL", "also known as classmark"),
+    ("bnumber", "OPTIONAL", "from catalog"),
+    ("object_type", "REQUIRED", "choose from dropdown"),
+    ("object_format", "REQUIRED", "choose from dropdown"),
+    ("aspace_component_id", "OPTIONAL", "from finding aid"),
+    ("physical_condition_notes", "OPTIONAL", "condition observed at selection"),
+    ("packaging_level", "OPTIONAL", "blank = item; container for boxes"),
+    ("unit_index", "OPTIONAL", "folder or unit number: 1, 2, 3..."),
+    ("unit_type", "OPTIONAL", "choose from dropdown"),
+    ("unit_title", "OPTIONAL", "folder title or unit title"),
+    ("unit_aspace_component_id", "OPTIONAL", "folder's finding-aid record"),
+    ("[INFO] estimated_page_count", "OPTIONAL", "estimated images for this row"),
+    ("[INFO] is_oversized", "OPTIONAL", "choose from dropdown"),
+    ("[INFO] needs_cataloging", "OPTIONAL", "choose from dropdown"),
+    ("[INFO] formats_present", "OPTIONAL", "all formats in this folder"),
+    ("[INFO] digitize", "OPTIONAL", "blank = Yes; No = skip, return"),
+]
+
+PACKAGING_LEVELS = ["item", "container"]
+UNIT_TYPES = ["folder", "envelope", "sleeve", "packet", "item", "intellectual unit", "other"]
+
+
+def col_letter(name):
+    """Spreadsheet column letter for a TEMPLATE_STRUCTURE header."""
+    for idx, (col_name, _, _) in enumerate(TEMPLATE_STRUCTURE, 1):
+        if col_name == name:
+            return get_column_letter(idx)
+    raise KeyError(name)
+
+
+def col_index(name):
+    return [c[0] for c in TEMPLATE_STRUCTURE].index(name) + 1
+
+
 def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inventory_Template.xlsx", inventory_data=None):
     wb = openpyxl.Workbook()
+    L = col_letter  # short alias for instruction text
 
     # Setup sheets
     ws_inst = wb.active
@@ -87,30 +134,33 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
     sec1_items = [
         ("Purpose & Vendor Estimates", "This inventory directly informs vendor scoping, equipment preparation, and cost estimates. It is vital that this spreadsheet be filled out as completely and accurately as possible."),
         ("Completeness vs. Mandatory Fields", "Not every field is strictly required! Notice rows 5 and 6 of the template indicate REQUIRED vs OPTIONAL status and provide field descriptions. If optional metadata exists in your records, please include it!"),
-        ("Internal Tracking Fields", "You do NOT need to fill out 'project_code' (Col C) if it is unassigned. The Vendor Digitization Services team will verify/complete internal tracking codes before submitting the inventory to a vendor.")
+        ("Internal Tracking Fields", f"You do NOT need to fill out 'project_code' (Col {L('project_code')}) or 'funding_source' (Col {L('funding_source')}) if they are unassigned. The Vendor Digitization Services team will verify/complete internal tracking codes before submitting the inventory to a vendor.")
     ]
     r = add_inst_section(ws_inst, 4, "1. GENERAL PURPOSE & SCOPING GUIDELINES", sec1_items, "0F766E")
 
     # Section 2: Granularity & Barcodes (Amber Header for Critical Rules)
     sec2_items = [
-        ("One Row per Physical Item", "Each physical item being digitized (e.g., each bound volume, box, folder, reel, or photograph) MUST get its own dedicated row. If multiple physical items belong to a single catalog record ('bnumber') or finding aid component, create separate rows for each physical item and repeat/reuse the 'bnumber' or 'shelf_locator' across those rows."),
-        ("Multi-Work Bound Volumes", "If you know upfront that a single physical volume contains multiple distinct intellectual works that must be delivered as separate digital packages, create one row per intellectual unit, repeat the barcode across rows, and assign sequential unit indexes and titles."),
-        ("Mandatory Barcodes", "Every item scheduled for digitization requires a valid 14-digit barcode ('barcode' - Col A) or the project cannot be initiated! If your items lack barcodes or if you require assistance with barcoding workflows, please contact the Vendor Digitization Services team.")
+        ("One Row per Physical Item", "Each barcoded physical item being digitized (e.g., each bound volume, reel, or individually barcoded photograph) gets its own row. If multiple physical items belong to a single catalog record ('bnumber') or finding aid component, create separate rows for each physical item and repeat the 'bnumber' or 'shelf_locator' across those rows."),
+        ("Archival Boxes (One Row per Folder)", f"When a whole archival box is digitized under the BOX barcode (folders are not barcoded), set 'packaging_level' (Col {L('packaging_level')}) to 'container' and create ONE ROW PER FOLDER in physical box order: repeat the box barcode, number folders 1, 2, 3... in 'unit_index' (Col {L('unit_index')}), choose 'folder' (or envelope, sleeve, etc.) in 'unit_type' (Col {L('unit_type')}), and enter the folder title in 'unit_title' (Col {L('unit_title')}). Each folder is delivered as its own u### directory inside the box's single digital package."),
+        ("Mixed-Format Folders", f"For a folder holding several formats (e.g., contact sheets, 35mm negative strips, programs), choose the main format in 'object_type' / 'object_format' and list everything in the folder in '[INFO] formats_present' (Col {L('[INFO] formats_present')}), e.g. 'contact sheets; 35mm b&w negative strips; programs'. Vendors use this for pricing and equipment routing."),
+        ("Folders Not to Digitize", f"List every folder in the box, even empty, restricted, or too-fragile folders, so the box can be checked on return. Mark those rows 'No' in '[INFO] digitize' (Col {L('[INFO] digitize')}) and explain in 'physical_condition_notes'."),
+        ("Multi-Work Bound Volumes and Reels", "If a single volume or reel contains several distinct works, create one row per work, repeat the barcode, number the works in 'unit_index', choose 'intellectual unit' in 'unit_type', and give each a 'unit_title'. Leave 'packaging_level' blank (item). All works are delivered in one digital package for the barcode."),
+        ("Mandatory Barcodes", f"Every item or box scheduled for digitization requires a valid 14-digit barcode ('barcode' - Col {L('barcode')}) or the project cannot be initiated! Folders inside a container-level box do not need barcodes. If you require assistance with barcoding, please contact the Vendor Digitization Services team.")
     ]
     r = add_inst_section(ws_inst, r, "2. ITEM-LEVEL GRANULARITY & BARCODE REQUIREMENTS (CRITICAL)", sec2_items, "B45309")
 
     # Section 3: Dropdown consistency
     sec3_items = [
-        ("Use Drop-Down Menus", "To ensure data consistency and schema compliance, always use the built-in drop-down menus for 'division_code' (Col E), 'object_type' (Col H), and 'object_format' (Col I). Do not type manual overrides."),
-        ("Curatorial Identifier Order", "Notice that 'division_code' (Col E), 'shelf_locator' (Col F), and 'bnumber' (Col G) are grouped logically together so you can log your core curatorial and catalog citations in sequence."),
-        ("Dependent Format Filtering", "Notice that the options in the 'object_format' drop-down (Col I) automatically filter to match the top-level 'object_type' you select in Column H (e.g., selecting 'microform' will only display microform formats).")
+        ("Use Drop-Down Menus", f"To ensure data consistency and schema compliance, always use the built-in drop-down menus for 'division_code' (Col {L('division_code')}), 'object_type' (Col {L('object_type')}), 'object_format' (Col {L('object_format')}), 'packaging_level' (Col {L('packaging_level')}), and 'unit_type' (Col {L('unit_type')}). Do not type manual overrides."),
+        ("Curatorial Identifier Order", f"Notice that 'division_code' (Col {L('division_code')}), 'shelf_locator' (Col {L('shelf_locator')}), and 'bnumber' (Col {L('bnumber')}) are grouped logically together so you can log your core curatorial and catalog citations in sequence."),
+        ("Dependent Format Filtering", f"Notice that the options in the 'object_format' drop-down (Col {L('object_format')}) automatically filter to match the top-level 'object_type' you select in Column {L('object_type')} (e.g., selecting 'microform' will only display microform formats).")
     ]
     r = add_inst_section(ws_inst, r, "3. SCHEMA VALIDATION & DROP-DOWN CONSISTENCY", sec3_items, "0F766E")
 
     # Section 4: [INFO] Gold Headers
     sec4_items = [
-        ("Why They Are Yellow", "Columns N ('[INFO] estimated_page_count'), O ('[INFO] is_oversized'), and P ('[INFO] needs_cataloging') are highlighted with a distinct yellow/gold header to differentiate them from archival metadata."),
-        ("Purpose of [INFO] Fields", "This data is NOT retained in final archival digital packages or sidecars. However, it is essential for vendor cost estimates, sizing timelines, and capture equipment allocation—so please fill out these fields whenever possible! Use the 'needs_cataloging' dropdown (Yes/No) to flag items requiring metadata enhancement.")
+        ("Why They Are Yellow", "The '[INFO]' columns (Cols " + ", ".join(get_column_letter(i) for i, c in enumerate(TEMPLATE_STRUCTURE, 1) if c[0].startswith("[INFO]")) + ") are highlighted with a distinct yellow/gold header to differentiate them from archival metadata."),
+        ("Purpose of [INFO] Fields", "This data is NOT retained in final archival digital packages or sidecars. However, it is essential for vendor cost estimates, sizing timelines, capture equipment allocation, and return checks—so please fill out these fields whenever possible! Use the 'needs_cataloging' dropdown (Yes/No) to flag items requiring metadata enhancement, and '[INFO] digitize' = No for folders the vendor must skip.")
     ]
     r = add_inst_section(ws_inst, r, "4. VENDOR ESTIMATE [INFO] FIELDS (YELLOW HIGHLIGHTS)", sec4_items, "D97706")
 
@@ -142,7 +192,7 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
         ("SCL", "Schomburg Moving Image and Recorded Sound Division"),
         ("SCG", "Schomburg Photographs and Prints Division")
     ]
-    r = add_inst_section(ws_inst, r, "5. CURATORIAL DIVISION CODES (COLUMN E DROPDOWN REFERENCE)", div_items, "1E40AF", row_height=22)
+    r = add_inst_section(ws_inst, r, f"5. CURATORIAL DIVISION CODES (COLUMN {L('division_code')} DROPDOWN REFERENCE)", div_items, "1E40AF", row_height=22)
 
     # Auto-fit Instructions column widths
     ws_inst.column_dimensions["A"].width = 28
@@ -152,7 +202,7 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
     # ==============================================================================
     # --- 2. BUILD SCHEMA REFERENCE SHEET (HIDDEN ARCHITECTURE) ---
     # ==============================================================================
-    ws_ref.merge_cells("A1:H1")
+    ws_ref.merge_cells("A1:J1")
     ws_ref["A1"] = "NYPL Digitized Image Schema — Dependent Dropdown Source Data"
     ws_ref["A1"].font = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
     ws_ref["A1"].fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
@@ -167,7 +217,9 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
         "glass substrate", 
         "microform",
         "Oversized / Boolean Flags",
-        "Division Codes"
+        "Division Codes",
+        "Packaging Levels",
+        "Unit Types"
     ]
 
     ws_ref.row_dimensions[3].height = 24
@@ -230,6 +282,13 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
         c.font = Font(name="Calibri", size=10, bold=True, color="1E293B")
         c.alignment = Alignment(horizontal="center")
 
+    # Write Packaging Levels (Col 9) and Unit Types (Col 10)
+    for col_num, values in ((9, PACKAGING_LEVELS), (10, UNIT_TYPES)):
+        for idx, val in enumerate(values, start=4):
+            c = ws_ref.cell(row=idx, column=col_num, value=val)
+            c.font = Font(name="Calibri", size=10, bold=True, color="1E293B")
+            c.alignment = Alignment(horizontal="center")
+
     # Define Workbook-Level Named Ranges for INDIRECT lookup formulas and dropdowns
     wb.defined_names.add(DefinedName("object_type_list", attr_text="'Schema Reference'!$A$4:$A$8"))
     wb.defined_names.add(DefinedName("reflective_textual_and_graphic", attr_text="'Schema Reference'!$B$4:$B$5"))
@@ -239,12 +298,14 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
     wb.defined_names.add(DefinedName("microform", attr_text="'Schema Reference'!$F$4:$F$7"))
     wb.defined_names.add(DefinedName("boolean_list", attr_text="'Schema Reference'!$G$4:$G$5"))
     wb.defined_names.add(DefinedName("division_code_list", attr_text=f"'Schema Reference'!$H$4:$H${3+len(division_codes)}"))
+    wb.defined_names.add(DefinedName("packaging_level_list", attr_text=f"'Schema Reference'!$I$4:$I${3+len(PACKAGING_LEVELS)}"))
+    wb.defined_names.add(DefinedName("unit_type_list", attr_text=f"'Schema Reference'!$J$4:$J${3+len(UNIT_TYPES)}"))
 
     # Auto-fit columns in Schema Reference
     for col in ws_ref.columns:
         max_len = max(len(str(cell.value or '')) for cell in col)
-        col_letter = get_column_letter(col[0].column)
-        ws_ref.column_dimensions[col_letter].width = max(max_len + 4, 15)
+        ref_letter = get_column_letter(col[0].column)
+        ws_ref.column_dimensions[ref_letter].width = max(max_len + 4, 15)
 
     # Hide reference sheet from standard users
     ws_ref.sheet_state = 'hidden'
@@ -252,37 +313,21 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
     # ==============================================================================
     # --- 3. BUILD INVENTORY TEMPLATE SHEET ---
     # ==============================================================================
-    # Define ordered columns, required/optional status, and field descriptions
-    template_structure = [
-        ("barcode", "REQUIRED", "14-digit code"),
-        ("item_title", "OPTIONAL", "plain text, no formatting"),
-        ("project_code", "REQUIRED", "assigned by VDS team"),
-        ("funding_source", "REQUIRED", "assigned by VDS team"),
-        ("collection_id", "REQUIRED", "3-7 digit code, not classmark"),
-        ("division_code", "REQUIRED", "choose from dropdown"),
-        ("shelf_locator", "OPTIONAL", "also known as classmark"),
-        ("bnumber", "OPTIONAL", "from catalog"),
-        ("object_type", "REQUIRED", "choose from dropdown"),
-        ("object_format", "REQUIRED", "choose from dropdown"),
-        ("aspace_component_id", "OPTIONAL", "from finding aid"),
-        ("physical_condition_notes", "OPTIONAL", "condition observed at selection"),
-        ("unit_index", "OPTIONAL", "for composite items like microfilm"),
-        ("unit_title", "OPTIONAL", "for composite items like microfilm"),
-        ("[INFO] estimated_page_count", "OPTIONAL", "logistics & estimates"),
-        ("[INFO] is_oversized", "OPTIONAL", "choose from dropdown"),
-        ("[INFO] needs_cataloging", "OPTIONAL", "choose from dropdown"),
-    ]
+    template_structure = TEMPLATE_STRUCTURE
+    last_col = get_column_letter(len(template_structure))
+    info_cols = [i for i, c in enumerate(template_structure, 1) if c[0].startswith("[INFO]")]
+    left_aligned_cols = [col_index(n) for n in ("item_title", "physical_condition_notes", "unit_title", "[INFO] formats_present")]
 
     # Title Block
-    ws_template.merge_cells("A1:Q1")
-    ws_template["A1"] = "NYPL DIGITAL IMAGING INVENTORY — SCHEMA 1.0"
+    ws_template.merge_cells(f"A1:{last_col}1")
+    ws_template["A1"] = "NYPL DIGITAL IMAGING INVENTORY — SCHEMA 1.1"
     ws_template["A1"].font = Font(name="Calibri", size=16, bold=True, color="FFFFFF")
     ws_template["A1"].fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
     ws_template["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws_template.row_dimensions[1].height = 40
 
-    ws_template.merge_cells("A2:Q2")
-    ws_template["A2"] = "Standardized Sidecar Metadata Ingestion Sheet | Compliant with Digitized Image Schema v1.0"
+    ws_template.merge_cells(f"A2:{last_col}2")
+    ws_template["A2"] = "Standardized Sidecar Metadata Ingestion Sheet | Compliant with Digitized Image Schema v1.1"
     ws_template["A2"].font = Font(name="Calibri", size=11, italic=True, color="FFFFFF")
     ws_template["A2"].fill = PatternFill(start_color="334155", end_color="334155", fill_type="solid")
     ws_template["A2"].alignment = Alignment(horizontal="center", vertical="center")
@@ -301,7 +346,7 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
         c_desc_cell = ws_template.cell(row=6, column=col_idx, value=col_desc)
         
         # Color coding for Header Names (Row 4)
-        if col_idx in [15, 16, 17]: # [INFO] columns
+        if col_idx in info_cols: # [INFO] columns
             c_head.fill = PatternFill(start_color="D97706", end_color="D97706", fill_type="solid") # Warm Amber Gold
             c_head.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
             c_req.fill = PatternFill(start_color="B45309", end_color="B45309", fill_type="solid")  # Lighter/dark amber
@@ -316,7 +361,7 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
             c_desc_cell.fill = PatternFill(start_color="CCFBF1", end_color="CCFBF1", fill_type="solid") # Light teal tint
             c_desc_cell.font = Font(name="Calibri", size=9, italic=True, color="134E4A")
             
-        c_head.alignment = Alignment(horizontal="center" if col_idx not in [2, 12, 14] else "left", vertical="center", wrap_text=True)
+        c_head.alignment = Alignment(horizontal="center" if col_idx not in left_aligned_cols else "left", vertical="center", wrap_text=True)
         c_req.alignment = Alignment(horizontal="center", vertical="center")
         c_desc_cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         
@@ -340,20 +385,20 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
             c.font = Font(name="Calibri", size=10, color="1E293B")
             
             val = row_data.get(col_name, "")
-            if col_name == '[INFO] estimated_page_count' and str(val).isdigit():
+            if col_name in ('[INFO] estimated_page_count', 'unit_index') and str(val).isdigit():
                 c.value = int(val)
             elif val != "":
                 c.value = str(val)
             
             # Apply subtle warm tint to [INFO] data rows; neutral grey/white striping for standard columns
-            if col_idx in [15, 16, 17]:
+            if col_idx in info_cols:
                 c.fill = PatternFill(start_color="FFFBEB" if row_idx % 2 != 0 else "FEF3C7", end_color="FFFBEB" if row_idx % 2 != 0 else "FEF3C7", fill_type="solid")
             else:
                 c.fill = PatternFill(start_color=fill_color, end_color=fill_color, fill_type="solid")
                 
             c.border = Border(left=Side(style='thin', color='E2E8F0'), right=Side(style='thin', color='E2E8F0'), top=Side(style='thin', color='E2E8F0'), bottom=Side(style='thin', color='E2E8F0'))
             
-            if col_idx in [1, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16, 17]:
+            if col_idx not in left_aligned_cols:
                 c.alignment = Alignment(horizontal="center", vertical="center")
             else:
                 c.alignment = Alignment(horizontal="left", vertical="center")
@@ -373,37 +418,58 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
     dv_type.prompt = "Select an object_type from the list."
     dv_type.promptTitle = "Schema: object_type"
 
-    # 3. Dependent Dropdown: object_format (Col J) -> Dynamically maps spaces/hyphens to underscores
-    dv_format = DataValidation(type="list", formula1='INDIRECT(SUBSTITUTE(SUBSTITUTE($I7, " ", "_"), "-", "_"))', allow_blank=True)
+    # 3. Dependent Dropdown: object_format -> Dynamically maps spaces/hyphens to underscores
+    type_col = col_letter("object_type")
+    dv_format = DataValidation(type="list", formula1=f'INDIRECT(SUBSTITUTE(SUBSTITUTE(${type_col}7, " ", "_"), "-", "_"))', allow_blank=True)
     dv_format.error = "Please select a valid object_format matching the chosen object_type."
     dv_format.errorTitle = "Invalid Dependent Format"
     dv_format.prompt = "Select a format valid for the selected object_type."
     dv_format.promptTitle = "Dependent Schema Format"
 
-    # 4. Boolean Flags for [INFO] columns (Col P: is_oversized, Col Q: needs_cataloging)
+    # 4. Boolean Flags for [INFO] columns (is_oversized, needs_cataloging, digitize)
     dv_bool = DataValidation(type="list", formula1="boolean_list", allow_blank=True)
     dv_bool.error = "Please select Yes or No."
     dv_bool.errorTitle = "Invalid Flag"
 
+    # 5. packaging_level and unit_type dropdowns
+    dv_pack = DataValidation(type="list", formula1="packaging_level_list", allow_blank=True)
+    dv_pack.error = "Choose item or container (blank means item)."
+    dv_pack.errorTitle = "Invalid Packaging Level"
+    dv_pack.prompt = "Blank = item. Choose 'container' when a whole box is digitized under the box barcode, one row per folder."
+    dv_pack.promptTitle = "Packaging level"
+    dv_unit = DataValidation(type="list", formula1="unit_type_list", allow_blank=True)
+    dv_unit.error = "Please select a unit type from the dropdown list."
+    dv_unit.errorTitle = "Invalid Unit Type"
+    dv_unit.prompt = "Folder, envelope, sleeve, packet or item for boxes; 'intellectual unit' for works on one reel or volume."
+    dv_unit.promptTitle = "Unit type"
+
     ws_template.add_data_validation(dv_div)
+    ws_template.add_data_validation(dv_pack)
+    ws_template.add_data_validation(dv_unit)
     ws_template.add_data_validation(dv_type)
     ws_template.add_data_validation(dv_format)
     ws_template.add_data_validation(dv_bool)
 
-    dv_div.add(f"F7:F{end_row}")
-    dv_type.add(f"I7:I{end_row}")
-    dv_format.add(f"J7:J{end_row}")
-    dv_bool.add(f"P7:P{end_row}")
-    dv_bool.add(f"Q7:Q{end_row}")
+    def col_range(name):
+        letter = col_letter(name)
+        return f"{letter}7:{letter}{end_row}"
+
+    dv_div.add(col_range("division_code"))
+    dv_type.add(col_range("object_type"))
+    dv_format.add(col_range("object_format"))
+    dv_pack.add(col_range("packaging_level"))
+    dv_unit.add(col_range("unit_type"))
+    for flag_col in ("[INFO] is_oversized", "[INFO] needs_cataloging", "[INFO] digitize"):
+        dv_bool.add(col_range(flag_col))
 
     # Freeze Panes below the 3-row header block (so headers, required status, and description stay visible)
     ws_template.freeze_panes = "A7"
 
     # Auto-fit columns
     for col_idx, (col_name, req_status, col_desc) in enumerate(template_structure, 1):
-        col_letter = get_column_letter(col_idx)
+        width_letter = get_column_letter(col_idx)
         max_width = max(len(col_name), len(col_desc)) + 4
-        ws_template.column_dimensions[col_letter].width = max(max_width, 16)
+        ws_template.column_dimensions[width_letter].width = max(max_width, 16)
 
     wb.save(output_filename)
     print(f"Successfully generated: {output_filename}")

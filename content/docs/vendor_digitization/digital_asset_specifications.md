@@ -373,18 +373,21 @@ No component code is used. For negative materials, the role code alone identifie
 
 Multi-unit intellectual segmentation does not create a separate filename pattern. When a single physical item contains multiple distinct intellectual units, files shall retain the standard filename and shall be organized into unit subdirectories within the barcode-level bag, as described in Section 7.5.
 
+Container-level digitization of archival boxes works the same way. When the inventory marks a box `packaging_level` = `container`, every file is named from the box barcode, and each folder or other physical grouping listed on the inventory is delivered as a unit subdirectory. Inside a container-level bag, files always use a five-digit sequence number; the `r`/`v` form is not used, and the side is recorded in the JSON sidecar.
+
 Calibration target images are not tied to a single barcode and follow the separate batch-level convention in Section 7.6.
 
 **Zero-Padding:** All page, frame, and asset sequences must be zero-padded to a strict five-digit (5) width (e.g., `00001`). Unit directory identifiers must be zero-padded to a strict three-digit (3) width (e.g., `u001`).
 
-#### 7.1.1 Multi-Unit Organization and Absolute Physical Sequence
+#### 7.1.1 Units, Container-Level Boxes, and Absolute Physical Sequence
 
-A unit represents a distinct intellectual work or content grouping identified within one physical barcode-level object. Unit divisions are organizational and descriptive; they do not create new physical objects, new barcode identifiers, or separate BagIt packages.
+A unit represents either a distinct intellectual work identified within one physical barcode-level object (for example, a pamphlet on a microfilm reel) or, in a container-level box, a physical grouping inside the box (a folder, envelope, sleeve, packet, or loose item). Unit divisions are organizational and descriptive; they do not create new barcode identifiers or separate BagIt packages.
 
-For multi-unit items:
+For multi-unit items and container-level boxes:
 
-- The barcode-level bag remains the sole delivery package for the physical item.
-- Unit subdirectories shall be named `u001`, `u002`, and so forth, in the order in which the units first appear on the physical carrier.
+- The barcode-level bag remains the sole delivery package for the physical item or box.
+- Unit subdirectories shall be named `u001`, `u002`, and so forth: for multi-unit items, in the order in which the units first appear on the physical carrier; for container-level boxes, using the unit numbers assigned on the Library's inventory, which follow physical box order. The vendor must not add, renumber, merge, or reorder container-level units; discrepancies are reported to the Library before capture.
+- A unit marked not to digitize on the inventory has no subdirectory.
 - Unit identifiers shall appear in directory paths and metadata, but not in asset filenames.
 - The physical frame sequence shall begin at `00001` and continue without resetting at unit boundaries.
 - All preservation, service, access, OCR, and sidecar files derived from the same physical frame shall use the same absolute sequence number.
@@ -397,7 +400,7 @@ For example, if `u001` contains physical frames 1–980 and `u002` contains phys
 | Element | Code / Term | Description |
 |---|---|---|
 | Barcode | `33433\d{9}` | The 14-digit unique identifier supplied by the Library. The barcode also names the root BagIt directory. |
-| Unit Directory (Multi-Unit Items Only) | `u001` to `u999` | A three-digit, zero-padded subdirectory beneath `data/` used to separate distinct intellectual units within one physical barcode-level object. The unit identifier is not included in asset filenames. |
+| Unit Directory (Multi-Unit Items and Container-Level Boxes) | `u001` to `u999` | A three-digit, zero-padded subdirectory beneath `data/` used to separate distinct intellectual units within one physical barcode-level object, or the folders and other groupings of a container-level box. The unit identifier is not included in asset filenames. |
 | Side or Sequence | `r`<br><br>`v`<br><br>`00001` to `99999` | Recto (`r`) or verso (`v`) for two-sided flat objects or photographic prints.<br><br>For sequential materials, a five-digit, zero-padded absolute index across the complete physical barcode-level object. The sequence must not reset at a unit boundary. |
 | Role | `pres`<br><br>`serv`<br><br>`access`<br><br>`ocr` | Preservation (U-File; lossless ZIP TIFF at the bit depth specified for the material type; for negative materials, the raw un-inverted negative).<br><br>Production / Service (S-File; cropped, color-normalized TIFF or JPEG2000; for negative materials, the inverted positive).<br><br>Access Derivative / Searchable Package (Lossy JPEG or Searchable PDF).<br><br>Text Derivative (ALTO XML, hOCR, or plain text coordinates). |
 
@@ -442,6 +445,19 @@ The vendor shall deliver file-level metadata utilizing individual, matching JSON
 - **Pamphlet 2, final frame:** `data/u002/33433555554444_01650_serv.tif` and `data/u002/33433555554444_01650_serv.json`
 
 The unit directory changes at the intellectual boundary, but the filename sequence remains continuous across the complete physical reel. Corresponding preservation, access, OCR, and JSON sidecar files shall use the same absolute frame number and reside in the same unit directory as the service file.
+
+#### Scenario D: Archival Box Digitized at Container Level (Mixed-Format Folder)
+
+**Barcode ID:** `33433222333444` (box)  
+**Physical structure:** Folder 3 (`u003`) holds a contact sheet followed by sleeved 35mm black-and-white negative strips.
+
+- **Contact sheet 1, recto (reflective photographic print):** `data/u003/33433222333444_00127_pres.tif` and `data/u003/33433222333444_00127_pres.json` (`side: "r"`)
+- **Contact sheet 1, verso:** `data/u003/33433222333444_00128_pres.tif` and `data/u003/33433222333444_00128_pres.json` (`side: "v"`)
+- **Negative strip 2, frame 4 — raw negative (U-File):** `data/u003/33433222333444_00141_pres.tif` and `data/u003/33433222333444_00141_pres.json`
+- **Negative strip 2, frame 4 — inverted positive (S-File):** `data/u003/33433222333444_00141_serv.tif` and `data/u003/33433222333444_00141_serv.json`
+- **Negative strip 2, frame 4 — positive access JPEG:** `data/u003/33433222333444_00141_access.jpg` and `data/u003/33433222333444_00141_access.json`
+
+Each capture follows the technical specification for its own format (Sections 4 and 5), and each sidecar records that format in `source.object`. Sequence numbers follow the physical order of the whole box, regardless of which capture station produced each image.
 
 ### 7.5 Directory Structure: BagIt Packaging Rules
 
@@ -527,6 +543,35 @@ In this example, `u001` contains frames `00001`–`00980`, and `u002` contains f
         └── 33433555554444_01650_pres.json       <-- Matching sidecar JSON
 ```
 
+#### Example 3b: Container-Level Archival Box Directory Layout
+
+In this example, folder 1 contains images `00001`–`00086`, folder 2 continues from `00087`, and folder 4 was marked not to digitize on the inventory, so there is no `u004` directory. Calibration target images for the box are not in this bag; they are delivered in the batch-level target bag (Section 7.6).
+
+```text
+33433222333444/                                  <-- One root bag for the complete box, named by the box barcode
+├── bagit.txt                                    <-- BagIt declaration
+├── manifest-md5.txt                             <-- Checksums for files in every unit directory
+├── bag-info.txt                                 <-- Bag administrative metadata
+└── data/                                        <-- Payload directory
+    ├── u001/                                    <-- Folder 1: Correspondence, 1948
+    │   ├── 33433222333444_00001_pres.tif        <-- Folder cover (first image of the unit)
+    │   ├── 33433222333444_00001_pres.json       <-- Matching sidecar JSON
+    │   ├── ...
+    │   └── 33433222333444_00086_pres.tif        <-- Final image in folder 1
+    ├── u002/                                    <-- Folder 2: Programs, 1948
+    │   ├── 33433222333444_00087_pres.tif        <-- Sequence continues; it does not reset
+    │   └── ...
+    ├── u003/                                    <-- Folder 3: Photographs, programs, and negatives
+    │   ├── 33433222333444_00127_pres.tif        <-- Contact sheet 1, recto
+    │   ├── 33433222333444_00128_pres.tif        <-- Contact sheet 1, verso
+    │   ├── 33433222333444_00141_pres.tif        <-- Negative strip 2, frame 4: raw negative
+    │   ├── 33433222333444_00141_serv.tif        <-- Same frame: inverted positive
+    │   ├── 33433222333444_00141_access.jpg      <-- Same frame: access JPEG
+    │   └── ...                                  <-- One matching JSON sidecar per file
+    └── u005/                                    <-- Folder 5 (no u004: folder 4 not digitized)
+        └── ...
+```
+
 ### 7.6 Calibration Target Delivery
 
 Because calibration targets are captured per session, batch, material type/format, and setup change (Section 2.5.1) rather than per item, target images are delivered in one separate batch-level BagIt bag per delivery batch, alongside the barcode-level bags.
@@ -593,6 +638,7 @@ Prior to production or upon shipment delivery, the Library will provide the vend
 - **Primary Identifiers:** Library barcode (`barcode` matching `^33433\d{9}$`), `division_code`, `bnumber`, `classmark`, `aspace_component_id`, `collection_id`, and `item_title`
 - **Physical Object Classification:** Controlled vocabulary pairings for `object_type` and `object_format`, alongside any `physical_condition_notes` observed at selection
 - **Known Multi-Unit Structure:** When identified before capture, `unit_index` and `unit_title` for distinct intellectual units contained within a single physical barcode-level object (for example, multiple pamphlets on one microfilm reel). Unit boundaries discovered or refined during capture must be recorded by the vendor as part of the production metadata.
+- **Container-Level Boxes:** For boxes marked `packaging_level` = `container`, one row per folder or other unit with `unit_index`, `unit_type`, `unit_title`, and, where available, `unit_aspace_component_id`, plus planning fields `[INFO] formats_present` and `[INFO] digitize`. Container-level units are fixed by the Library; the vendor reports discrepancies rather than creating or renumbering units.
 
 #### Phase 2: Vendor-Generated JSON Synthesis
 
@@ -601,7 +647,7 @@ The vendor must programmatically extract the item-level fields from the Library'
 Per the **[JSON Sidecar Schema Specification]({{< relref "json_schema_sidecar" >}})**, the capture-specific properties the vendor must inject into each sidecar include:
 
 - **Asset Metadata (`asset`):** The exact `referenceFilename` (strictly validated against the project naming regex pattern) and the designated `fileRole` (`pres`, `serv`, `access`, or `ocr`).
-- **Sequential Capture and Unit Tracking (`source.sequence`):** The integer `sequenceNumber` (for example, `24`, rendered as `00024` in the filename), the applicable `unitIndex`, the two-sided object `side` indicator (`r` for recto, `v` for verso), and a human-readable `sequenceLabel` depicting physical reality (for example, `"Recto"`, `"Page 42"`, or `"Front Cover"`). For sequential multi-unit items, `sequenceNumber` must represent the absolute physical sequence across the complete barcode-level object and must not reset when `unitIndex` changes.
+- **Sequential Capture and Unit Tracking (`source.sequence`):** The integer `sequenceNumber` (for example, `24`, rendered as `00024` in the filename), the applicable `unitIndex`, the two-sided object `side` indicator (`r` for recto, `v` for verso), and a human-readable `sequenceLabel` depicting physical reality (for example, `"Recto"`, `"Page 42"`, or `"Front Cover"`). For sequential multi-unit items and container-level boxes, `sequenceNumber` must represent the absolute physical sequence across the complete barcode-level object and must not reset when `unitIndex` changes. Container-level sidecars also carry `packagingLevel: "container"`, the unit's `unitType`, `unitTitle`, and `unitAspaceComponentId` from the inventory, and a `source.object` describing the object shown in that image.
 - **Digitization Process Audit (`digitizationProcess`):** Granular hardware and software audit trails, including `captureDevice` (`manufacturer`, `model`, `lens`, `serialNumber`), `captureSoftware` (`manufacturer`, `productName`, `version`), and the specific optical `calibrationTarget` utilized during the capture session, which must correspond to a target image listed in the batch target log (Section 7.6).
 - **Operator & Organization Tracking (`digitizer`):** Vendor administrative data, including `operator` (`firstName`, `lastName`) and `organization` (`name`).
 

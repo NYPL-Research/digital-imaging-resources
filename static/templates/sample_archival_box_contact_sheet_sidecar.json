@@ -1,0 +1,58 @@
+{
+  "administrative": {
+    "schemaVersion": "1.1",
+    "projectCode": "VDS_2026_007",
+    "fundingSource": "Example Foundation Grant"
+  },
+  "asset": {
+    "fileRole": "pres",
+    "referenceFilename": "33433222333444_00128_pres.tif"
+  },
+  "identifiers": {
+    "barcode": "33433222333444",
+    "aspaceComponentId": "aspace_box_7a91c2",
+    "collectionId": "COLL-118",
+    "divisionCode": "THE",
+    "classmark": "*T-Mss 1988-021",
+    "title": "Majestic Theatre production records, Box 12"
+  },
+  "source": {
+    "object": {
+      "type": "reflective photographic",
+      "format": "photographic print"
+    },
+    "packagingLevel": "container",
+    "sequence": {
+      "unitIndex": 3,
+      "unitType": "folder",
+      "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+      "unitAspaceComponentId": "aspace_ao_7a91f0",
+      "sequenceNumber": 128,
+      "side": "v",
+      "sequenceLabel": "Contact sheet 1, verso"
+    }
+  },
+  "digitizationProcess": {
+    "captureDevice": {
+      "manufacturer": "Example Imaging",
+      "model": "Copy Stand 80MP",
+      "serialNumber": "CS80-00031"
+    },
+    "captureSoftware": {
+      "manufacturer": "Example Imaging",
+      "productName": "Capture Suite",
+      "version": "12.1"
+    },
+    "calibrationTarget": "VDS_2026_007_B003_20260112_002_target.tif",
+    "notes": "Verso captured because it carries a photographer's stamp and pencil annotations; the recto is 33433222333444_00127_pres.tif. Copy-stand setup target listed in the batch target log."
+  },
+  "digitizer": {
+    "operator": {
+      "firstName": "Alex",
+      "lastName": "Rivera"
+    },
+    "organization": {
+      "name": "Example Digitization Vendor"
+    }
+  }
+}
