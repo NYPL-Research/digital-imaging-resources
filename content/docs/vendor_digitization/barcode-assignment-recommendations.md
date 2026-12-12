@@ -150,7 +150,7 @@ Pages, frames, rectos, versos, and derivatives are distinguished through:
 
 - sequence numbers;
 - side indicators;
-- file-role codes (for negatives, the raw negative is the `pres` file and the inverted positive is the `serv` file of the same capture); and
+- file-role codes (for negatives, the raw negative is the `pres` file and the inverted positive is the `prod` file of the same capture); and
 - file-level JSON sidecars.
 
 ### 3.3 One Active Barcode Must Identify One Physical Control Unit
@@ -336,17 +336,17 @@ Mixed formats within a box or folder are **not** by themselves a reason to barco
 |---|---|---|---|---|
 | Cataloged book or bound volume | Optional housing barcode | Each volume | Individual pages | Multi-volume works receive one barcode per physical volume. |
 | Manuscript box with correspondence or records | Box | Box (container-level; each folder is a unit) | Individual folders or sheets | Folder barcodes only for the exceptions in Section 5, Step 5. |
-| Single loose manuscript item | Folder or enclosure | Individual item or dedicated enclosure | Recto and verso separately | Use one barcode; represent sides in filenames. |
+| Single loose manuscript item | Folder or enclosure | Individual item or dedicated enclosure | Recto and verso separately | Use one barcode; the item is number `00001`, with `_r` and `_v` for its sides. |
 | Scrapbook or album | Optional housing barcode | Each bound scrapbook or album | Individual leaves, photographs, or inserts | Sequence all component images under the volume barcode. |
-| Box of individually described photographic prints | Box | Each individually enclosed print | Front and back separately | Use `r` and `v` for front/back captures. |
-| Box of grouped photographic prints | Box | Box (container-level; each folder, envelope, or packet is a unit) | Each print unless independently described | Capture fronts and backs as consecutive sequence numbers with `side` recorded in the sidecar. |
+| Box of individually described photographic prints | Box | Each individually enclosed print | Front and back separately | Each print is number `00001` under its own barcode, with `_r` and `_v` for front and back. |
+| Box of grouped photographic prints | Box | Box (container-level; each folder, envelope, or packet is a unit) | Each print unless independently described | One number per print across the box, with `_r` and `_v` for front and back. |
 | Mounted photograph, cabinet card, or carte de visite | Box or folder | Each individually enclosed object | Front, back, and mount separately | Associated views share the same barcode. |
 | Photograph album | Optional housing barcode | Each album | Individual photographs | Sequence pages and details beneath the album barcode. |
-| Sheet-film negative | Box | Each individually enclosed negative | Raw-negative and inverted-positive files separately | Three-file deliverable: `pres` (raw negative), `serv` (inverted positive), and `access` share one barcode and sequence number. |
+| Sheet-film negative | Box | Each individually enclosed negative | Raw-negative and inverted-positive files separately | Two-file deliverable: `pres` (raw negative) and `prod` (inverted positive) share one barcode and sequence number. |
 | Glass plate negative | Box | Each plate enclosure | The glass surface | Never place the barcode directly on the glass or emulsion. |
 | Roll-film negative | Can, box, or roll enclosure | Each physical roll; strips foldered in an archival box follow the box (container-level) | Individual strips or exposures | Frames remain in absolute sequence. |
 | Mounted slide | Slide box or page | Project-specific: individual slide, slide page, tray, or coherent group | Individual slide when not separately described | Granularity must be determined during project planning. |
-| Color transparency | Box or enclosure | Each individually controlled transparency or coherent sheet/packet | Individual files of one capture | Three-file deliverable with no inversion; same filename structure as all other materials. |
+| Color transparency | Box or enclosure | Each individually controlled transparency or coherent sheet/packet | Individual files of one capture | Two-file deliverable (`pres`, `prod`) with no inversion; same filename structure as all other materials. |
 | Microfilm reel | Reel box | Each reel | Individual frames or internal works | Internal works may use `u###` directories under the reel barcode. |
 | Microfiche | Fiche box | Each fiche or explicitly approved fiche set | Individual frames | Project scope must define whether a set is treated together. |
 | Aperture cards | Box or tray | Each card when independently controlled; otherwise approved tray or batch unit | Image area separately | Large homogeneous sets may require a documented batch exception. |
@@ -438,15 +438,18 @@ One barcode may govern multiple captures of the same object, including:
 
 For photographic groups that are not item-level described, digitize the box at container level and treat each folder, envelope, or packet as a unit.
 
-Inside a container-level bag, fronts and backs cannot use the `r` and `v` filename form, because that form can occur only once per barcode. Each capture instead receives its own sequence number, with the front and back of one print in consecutive numbers and the side recorded in the JSON sidecar (`source.sequence.side`):
+Every print, under its own barcode or inside a box, follows one filename rule: the print receives one five-digit number, and each capture adds `_r` (recto) or `_v` (verso) after that number. The side is also recorded in the JSON sidecar (`source.sequence.side`):
 
 ```text
-data/u002/33433111111111_00127_pres.tif   ← print 1, recto  (side: r)
-data/u002/33433111111111_00128_pres.tif   ← print 1, verso  (side: v)
-data/u002/33433111111111_00129_pres.tif   ← print 2, recto  (side: r)
+33433123456789_00001_r_pres.tif               ← single print under its own barcode, recto
+33433123456789_00001_v_pres.tif               ← same print, verso
+
+data/u002/33433111111111_00127_r_pres.tif     ← print 127 in a box, recto
+data/u002/33433111111111_00127_v_pres.tif     ← print 127, verso
+data/u002/33433111111111_00128_r_pres.tif     ← print 128, recto
 ```
 
-The `r` and `v` filename form remains correct for a single print delivered under its own barcode.
+Because the number comes before the side, files sort in physical order and the two sides of each print stay together.
 
 The project plan should state whether access and repository objects will be created:
 
@@ -461,12 +464,11 @@ The project plan should state whether access and repository objects will be crea
 
 Assign one barcode per individually controlled negative or plate enclosure.
 
-The same barcode governs every file made from the negative. Under the three-file transmissive model (Digital Asset Specifications, Section 5.2), one capture produces:
+The same barcode governs every file made from the negative. Under the two-file transmissive model (Digital Asset Specifications, Section 5.2), one capture produces:
 
 ```text
-[barcode]_00001_pres.tif     ← raw, un-inverted negative (U-File)
-[barcode]_00001_serv.tif     ← inverted positive (S-File)
-[barcode]_00001_access.jpg   ← positive access derivative
+[barcode]_00001_pres.tif     ← preservation file: raw, un-inverted negative
+[barcode]_00001_prod.jph     ← production file: inverted positive
 ```
 
 Do not assign separate barcodes to the negative and positive renderings. They are digital representations of the same physical source and share one sequence number. Filenames carry no `negative` or `positive` component; the role code identifies the rendering.
@@ -481,7 +483,7 @@ Cut strips housed in folders or sleeves inside an archival box follow the box un
 
 #### Slides and transparencies
 
-Natively positive slides and transparencies follow the same three-file deliverable (`pres`, `serv`, `access`), without inversion, and the same filename structure as all other materials.
+Natively positive slides and transparencies follow the same two-file deliverable (`pres`, `prod`), without inversion, and the same filename structure as all other materials.
 
 For large slide collections, the digitization unit may be:
 
@@ -545,15 +547,15 @@ Each image's JSON sidecar records the physical object that image actually shows 
 
 | Content found in the folder | `source.object.type` | `source.object.format` | Notes |
 |---|---|---|---|
-| Letters, loose programs, flyers, clippings | `reflective textual and graphic` | `loose paper` | Capture recto and verso as consecutive sequence numbers when both sides carry content. |
+| Letters, loose programs, flyers, clippings | `reflective textual and graphic` | `loose paper` | One number per sheet, with `_r` and `_v` for its sides; capture the verso when it carries content. |
 | Stapled or sewn programs and pamphlets | `reflective textual and graphic` | `bound volume` | Capture as page openings in reading order. |
 | Prints, contact sheets, proof sheets | `reflective photographic` | `photographic print` | Capture the verso when it carries stamps, captions, or annotations. |
-| 35mm or other roll-film negative strips | `transmissive photographic` | `black-and-white negative` or `color negative` | One capture per frame unless the project plan specifies whole-strip captures; three-file deliverable. |
-| Slides or transparencies | `transmissive photographic` | `mounted slide` or `color transparency` | Three-file deliverable. |
+| 35mm or other roll-film negative strips | `transmissive photographic` | `black-and-white negative` or `color negative` | One capture per frame unless the project plan specifies whole-strip captures; two-file deliverable. |
+| Slides or transparencies | `transmissive photographic` | `mounted slide` or `color transparency` | Two-file deliverable. |
 | Sheet-film negatives in sleeves | `transmissive photographic` | `black-and-white negative` or `color negative` | One capture per sheet. |
 | Folder cover or label | `reflective textual and graphic` | `loose paper` | Normally the first image of the unit. |
 
-Each image follows the technical specification for its own format in the Digital Asset Specifications (resolution, bit depth, color, and file set). A folder can therefore contain both two-side reflective captures and three-file transmissive captures.
+Each image follows the technical specification for its own format in the Digital Asset Specifications (resolution, bit depth, color, and file set). A folder can therefore contain both two-sided reflective captures and two-file transmissive captures.
 
 #### Capture order and sequence numbers
 
@@ -590,11 +592,10 @@ An archival box digitized at container level is delivered as one BagIt bag named
     ├── u002/                                   <-- Folder 2: Programs, 1948
     │   └── ...
     └── u003/                                   <-- Folder 3: Photographs and negatives
-        ├── 33433222333444_00127_pres.tif       <-- Contact sheet 1, recto
-        ├── 33433222333444_00128_pres.tif       <-- Contact sheet 1, verso
+        ├── 33433222333444_00127_r_pres.tif     <-- Contact sheet 1, recto
+        ├── 33433222333444_00127_v_pres.tif     <-- Contact sheet 1, verso (same number)
         ├── 33433222333444_00141_pres.tif       <-- Strip 2, frame 4: raw negative
-        ├── 33433222333444_00141_serv.tif       <-- Strip 2, frame 4: inverted positive
-        ├── 33433222333444_00141_access.jpg
+        ├── 33433222333444_00141_prod.jph       <-- Strip 2, frame 4: inverted positive
         └── ...                                 <-- One JSON sidecar per file, as above
 ```
 
@@ -608,8 +609,8 @@ Every JSON sidecar in the bag includes:
 | `source.sequence.unitType` | `folder`, `envelope`, `sleeve`, `packet`, `item`, or `other` |
 | `source.sequence.unitTitle` | The folder title from the inventory |
 | `source.sequence.unitAspaceComponentId` | The folder's ArchivesSpace archival-object identifier, when the inventory supplies one |
-| `source.sequence.sequenceNumber` | The image's absolute position in the box |
-| `source.sequence.side` | `r` or `v`, when the image shows one side of a two-sided object |
+| `source.sequence.sequenceNumber` | The number in the filename: the image's position in the box for pages and frames, or the object's number for flat objects |
+| `source.sequence.side` | `r` or `v`, matching the filename, when the image shows one side of a flat object |
 | `source.object` | The format of the object shown in this image (Section 7.7) |
 
 Sample sidecars: [negative frame in a folder](/digital-imaging-resources/templates/sample_archival_box_negative_sidecar.json) and [contact sheet verso in a folder](/digital-imaging-resources/templates/sample_archival_box_contact_sheet_sidecar.json).
@@ -680,7 +681,7 @@ The control sheet may include:
 
 The control sheet should be placed at the beginning of the digitization unit and used by the vendor to initialize production tracking.
 
-Unless specifically required as documentation, the control sheet should not be delivered as a preservation or access image.
+Unless specifically required as documentation, the control sheet should not be delivered as a preservation or production image.
 
 #### Unit slips for container-level boxes
 
@@ -1047,7 +1048,7 @@ Pending broader review, the following rules are recommended as an initial instit
 4. Use the digitization-unit barcode for filenames, JSON sidecars, BagIt roots, QC, and ingest. For barcoded children, this is the child barcode, not the parent container barcode.
 5. Maintain parent-child relationships in the barcode registry and vendor inventory, and folder-to-unit relationships on the inventory.
 6. Apply labels to housings rather than directly to original materials.
-7. Do not create separate barcodes for rectos, versos, pages, frames, access derivatives, or the raw-negative and inverted-positive files of one capture.
+7. Do not create separate barcodes for rectos, versos, pages, frames, derivatives, or the raw-negative and inverted-positive files of one capture.
 8. Retain one barcode for a multi-unit physical carrier such as a microfilm reel; express internal units through metadata and subdirectories.
 9. Require all authoritative barcodes to be assigned and recorded by the Library before shipment.
 10. Record the format actually captured in each image's sidecar, so mixed-format folders need no special packaging.
