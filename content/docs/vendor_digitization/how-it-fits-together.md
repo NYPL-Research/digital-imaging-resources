@@ -159,5 +159,3 @@ A delivery contains one bag per barcode plus one calibration-target bag for the 
 - **Target bag:** the per-batch package of calibration target images and their log.
 
 ---
-
-<small>Drafted with AI assistance and reviewed by Digital Imaging staff.</small>
