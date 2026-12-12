@@ -1,6 +1,6 @@
 {
   "administrative": {
-    "schemaVersion": "1.0",
+    "schemaVersion": "1.1",
     "projectCode": "VDS_2026_001",
     "fundingSource": "National Endowment for the Humanities"
   },
@@ -41,8 +41,8 @@
       "productName": "Capture Suite",
       "version": "4.2.1"
     },
-    "calibrationTarget": "ISA Object Level Target",
-    "notes": "Target captured inline with the preservation image."
+    "calibrationTarget": "VDS_2026_001_B001_20260112_001_target.tif",
+    "notes": "Reflective setup; the ISA Object Target for this session is delivered in the batch target bag and listed in target_log.csv."
   },
   "digitizer": {
     "operator": {

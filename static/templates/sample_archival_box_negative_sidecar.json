@@ -1,0 +1,60 @@
+{
+  "administrative": {
+    "schemaVersion": "1.1",
+    "projectCode": "VDS_2026_007",
+    "fundingSource": "Example Foundation Grant"
+  },
+  "asset": {
+    "fileRole": "pres",
+    "referenceFilename": "33433222333444_00141_pres.tif"
+  },
+  "identifiers": {
+    "barcode": "33433222333444",
+    "aspaceComponentId": "aspace_box_7a91c2",
+    "collectionId": "COLL-118",
+    "divisionCode": "THE",
+    "classmark": "*T-Mss 1988-021",
+    "title": "Majestic Theatre production records, Box 12"
+  },
+  "source": {
+    "object": {
+      "type": "transmissive photographic",
+      "format": "black-and-white negative"
+    },
+    "packagingLevel": "container",
+    "sequence": {
+      "unitIndex": 3,
+      "unitType": "folder",
+      "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+      "unitAspaceComponentId": "aspace_ao_7a91f0",
+      "sequenceNumber": 141,
+      "sequenceLabel": "35mm negative strip 2, frame 4"
+    },
+    "notes": {
+      "physicalConditionNotes": "Strip 2 of 6 in a glassine sleeve; light scratching across frames 3-5."
+    }
+  },
+  "digitizationProcess": {
+    "captureDevice": {
+      "manufacturer": "Example Imaging",
+      "model": "Film Capture Station 4",
+      "serialNumber": "FCS4-00217"
+    },
+    "captureSoftware": {
+      "manufacturer": "Example Imaging",
+      "productName": "Capture Suite",
+      "version": "12.1"
+    },
+    "calibrationTarget": "VDS_2026_007_B003_20260112_003_target.tif",
+    "notes": "Raw un-inverted negative (U-File); the inverted positive is 33433222333444_00141_serv.tif. Film-station setup target (35mm black-and-white negatives) listed in the batch target log."
+  },
+  "digitizer": {
+    "operator": {
+      "firstName": "Alex",
+      "lastName": "Rivera"
+    },
+    "organization": {
+      "name": "Example Digitization Vendor"
+    }
+  }
+}

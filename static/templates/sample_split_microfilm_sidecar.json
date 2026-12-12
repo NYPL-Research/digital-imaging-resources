@@ -1,6 +1,6 @@
 {
   "administrative": {
-    "schemaVersion": "1.0",
+    "schemaVersion": "1.1",
     "projectCode": "VDS_2026_005",
     "fundingSource": "Example Foundation Grant"
   },
@@ -43,7 +43,7 @@
       "productName": "Reel Capture Pro",
       "version": "7.3.0"
     },
-    "calibrationTarget": "35mm microfilm scanner calibration target",
+    "calibrationTarget": "VDS_2026_005_B002_20260210_001_target.tif",
     "notes": "Frame numbering continues from unit 1; numbering does not reset at the u002 boundary."
   },
   "digitizer": {

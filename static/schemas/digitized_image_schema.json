@@ -56,8 +56,8 @@
         },
         "referenceFilename": {
           "type": "string",
-          "description": "The asset basename only, excluding parent directories. Multi-unit membership is represented by the enclosing data/u### directory and source.sequence.unitIndex; the unit identifier must not appear in the filename.",
-          "pattern": "^33433\\d{9}_(?:(?:negative|positive)_)?(?:[rv]|\\d{5})_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
+          "description": "The asset basename only, excluding parent directories. Multi-unit and container-level unit membership is represented by the enclosing data/u### directory and source.sequence.unitIndex; the unit identifier must not appear in the filename. Transmissive materials use the same filename structure as all other materials (Digital Asset Specifications, Section 5.2): for negatives, the pres file is the raw un-inverted negative and the serv and access files are the inverted positive, all sharing one sequence number. Inside container-level bags the side-or-sequence element must be a five-digit sequence number; recto/verso is recorded in source.sequence.side.",
+          "pattern": "^33433\\d{9}_(?:[rv]|\\d{5})_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
         }
       },
       "allOf": [
@@ -162,7 +162,8 @@
           "type": "string"
         },
         "aspaceComponentId": {
-          "type": "string"
+          "type": "string",
+          "description": "ArchivesSpace identifier for the barcode-level object. For container-level bags, record the record that corresponds to the box (or its parent series/collection component); folder-level records belong in source.sequence.unitAspaceComponentId."
         },
         "collectionId": {
           "type": "string"
@@ -266,7 +267,17 @@
                 }
               }
             }
-          ]
+          ],
+          "description": "The physical object captured in this file. In container-level bags, describe the object actually shown in this image (for example, a contact sheet is reflective photographic / photographic print; a negative frame is transmissive photographic / black-and-white negative), not the container."
+        },
+        "packagingLevel": {
+          "type": "string",
+          "enum": [
+            "item",
+            "container"
+          ],
+          "default": "item",
+          "description": "How the barcode-level bag is organized. item (default when omitted): the barcode identifies one physical item, optionally divided into intellectual units. container: the barcode identifies a housing such as an archival box, and each folder or other physical subunit inside it is delivered as a data/u### unit directory within the single bag. Container-level sidecars must include source.sequence.unitIndex and sequenceNumber."
         },
         "sequence": {
           "type": "object",
@@ -276,12 +287,30 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 999,
-              "description": "The intellectual unit identifier corresponding to the enclosing unit directory. For example, the integer 1 corresponds to data/u001/. The unit index does not alter or reset sequenceNumber."
+              "description": "The unit identifier corresponding to the enclosing unit directory; for example, 1 corresponds to data/u001/. A unit is either an intellectual unit within one physical carrier (such as a pamphlet on a microfilm reel) or, in container-level bags, a physical subunit such as a folder in an archival box, numbered in physical order. The unit index does not alter or reset sequenceNumber."
             },
             "unitTitle": {
               "type": "string",
               "minLength": 1,
-              "description": "A human-readable title or description for the intellectual unit, mapped from the Library-supplied inventory spreadsheet."
+              "description": "A human-readable title for the unit, mapped from the Library-supplied inventory spreadsheet (for folders, normally the folder title from the finding aid or the folder label)."
+            },
+            "unitType": {
+              "type": "string",
+              "enum": [
+                "folder",
+                "envelope",
+                "sleeve",
+                "packet",
+                "item",
+                "intellectual unit",
+                "other"
+              ],
+              "description": "The kind of unit. Physical subunits of a container (folder, envelope, sleeve, packet, or a loose item housed directly in the container) or an intellectual unit within one physical carrier. Mapped from the inventory unit_type column."
+            },
+            "unitAspaceComponentId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ArchivesSpace identifier for this unit (for example, the archival object for a folder), mapped from the inventory unit_aspace_component_id column."
             },
             "sequenceNumber": {
               "type": "integer",
@@ -295,7 +324,7 @@
                 "r",
                 "v"
               ],
-              "description": "The side indicator for two-sided objects, matching the r or v filename convention."
+              "description": "The side indicator for two-sided objects. Matches the r or v filename convention for single-object item bags; for files named with a sequence number (required inside container-level bags) it records which side the image shows."
             },
             "sequenceLabel": {
               "type": "string",
@@ -327,6 +356,30 @@
                   "sequenceNumber"
                 ]
               }
+            },
+            {
+              "if": {
+                "required": [
+                  "unitType"
+                ]
+              },
+              "then": {
+                "required": [
+                  "unitIndex"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "unitAspaceComponentId"
+                ]
+              },
+              "then": {
+                "required": [
+                  "unitIndex"
+                ]
+              }
             }
           ]
         },
@@ -346,7 +399,8 @@
       "additionalProperties": false,
       "required": [
         "captureDevice",
-        "captureSoftware"
+        "captureSoftware",
+        "calibrationTarget"
       ],
       "properties": {
         "captureDevice": {
@@ -391,7 +445,9 @@
           }
         },
         "calibrationTarget": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+_[0-9]{8}_[0-9]{3}_target\\.tif$",
+          "description": "Filename of the calibration target image captured for this file's session, material type/format, and capture setup, exactly as delivered in the batch-level target bag and listed in its target_log.csv (Digital Asset Specifications, Sections 2.5 and 7.6). Pattern: [project_code]_[batch_id]_[YYYYMMDD]_[nnn]_target.tif."
         },
         "notes": {
           "type": "string"
@@ -431,5 +487,51 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "required": [
+              "packagingLevel"
+            ],
+            "properties": {
+              "packagingLevel": {
+                "const": "container"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "asset": {
+            "properties": {
+              "referenceFilename": {
+                "type": "string",
+                "pattern": "^33433\\d{9}_\\d{5}_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
+              }
+            }
+          },
+          "source": {
+            "required": [
+              "sequence"
+            ],
+            "properties": {
+              "sequence": {
+                "required": [
+                  "unitIndex",
+                  "sequenceNumber"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
