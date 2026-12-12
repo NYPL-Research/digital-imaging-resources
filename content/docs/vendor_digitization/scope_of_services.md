@@ -97,7 +97,7 @@ For text-based collections, project scopes may require optical character recogni
 * OCR confidence scoring and exception reporting for unreadable source text
 
 ### 6.3 Digital File Organization
-Deliverables must strictly follow the file naming, zero-padding, and directory structures established by the Library. Vendors must maintain clear separation between preservation masters, production/service copies, access derivatives, OCR files, technical targets, and metadata manifests.
+Deliverables must strictly follow the file naming, zero-padding, and directory structures established by the Library. Vendors must maintain clear separation between preservation files, production files, OCR files, technical targets, and metadata manifests.
 
 ---
 
@@ -144,9 +144,8 @@ Depending on the project scope, required deliverables typically include:
 
 | Deliverable Type | Standard Format / Description |
 |---|---|
-| **Preservation Masters** | Uncompressed TIFF or JPEG 2000 (per project spec) |
-| **Service / Production Files** | High-resolution derivative files for processing |
-| **Access Derivatives** | Web-optimized JPEG or PDF files |
+| **Preservation Masters** | TIFF with lossless ZIP (Deflate) compression |
+| **Production Files** | Lossless HTJ2K (`.jph`) to the Library's required profile, preferred; lossless TIFF accepted (see Digital Asset Specifications, Section 2.6) |
 | **Text Extraction** | ALTO XML, hOCR, or Searchable PDF |
 | **Project Manifests** | External JSON, CSV, or XML manifests with MD5 checksums |
 | **Logistics Reports** | Chain-of-custody logs, exception reports, and final closeout docs |

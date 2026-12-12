@@ -48,16 +48,15 @@
           "type": "string",
           "enum": [
             "pres",
-            "serv",
-            "access",
+            "prod",
             "ocr"
           ],
-          "description": "The approved delivery role for the asset."
+          "description": "pres: preservation file, TIFF (.tif). prod: production file, lossless HTJ2K (.jph), preferred, or lossless TIFF (.tif) (Digital Asset Specifications, Section 2.6). ocr: text derivative (ALTO XML, hOCR, plain text, or searchable PDF). No access derivatives are delivered; access images are generated from production files."
         },
         "referenceFilename": {
           "type": "string",
-          "description": "The asset basename only, excluding parent directories. Multi-unit and container-level unit membership is represented by the enclosing data/u### directory and source.sequence.unitIndex; the unit identifier must not appear in the filename. Transmissive materials use the same filename structure as all other materials (Digital Asset Specifications, Section 5.2): for negatives, the pres file is the raw un-inverted negative and the serv and access files are the inverted positive, all sharing one sequence number. Inside container-level bags the side-or-sequence element must be a five-digit sequence number; recto/verso is recorded in source.sequence.side.",
-          "pattern": "^33433\\d{9}_(?:[rv]|\\d{5})_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
+          "description": "The asset basename only, excluding parent directories: [barcode]_[number]_[r|v]_[role].[extension]. Every file carries a five-digit number (pages and frames: the absolute sequence; flat two-sided objects: one number per object). The r or v component is included whenever the capture shows one side of a flat object, such as a photographic print, loose sheet, map, or card, including single objects delivered under their own barcode, and must agree with source.sequence.side. Unit membership is represented by the enclosing data/u### directory and source.sequence.unitIndex, not the filename. Transmissive materials use the same structure (two-file model: pres raw capture; prod normalized, for negatives the inverted positive).",
+          "pattern": "^33433\\d{9}_\\d{5}(?:_[rv])?_(?:pres|prod|ocr)\\.[a-z0-9]+$"
         }
       },
       "allOf": [
@@ -85,7 +84,7 @@
           "if": {
             "properties": {
               "fileRole": {
-                "const": "serv"
+                "const": "pres"
               }
             },
             "required": [
@@ -96,7 +95,7 @@
             "properties": {
               "referenceFilename": {
                 "type": "string",
-                "pattern": "_serv\\.[a-z0-9]+$"
+                "pattern": "\\.tif$"
               }
             }
           }
@@ -105,7 +104,7 @@
           "if": {
             "properties": {
               "fileRole": {
-                "const": "access"
+                "const": "prod"
               }
             },
             "required": [
@@ -116,7 +115,27 @@
             "properties": {
               "referenceFilename": {
                 "type": "string",
-                "pattern": "_access\\.[a-z0-9]+$"
+                "pattern": "_prod\\.[a-z0-9]+$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "fileRole": {
+                "const": "prod"
+              }
+            },
+            "required": [
+              "fileRole"
+            ]
+          },
+          "then": {
+            "properties": {
+              "referenceFilename": {
+                "type": "string",
+                "pattern": "\\.(?:jph|tif)$"
               }
             }
           }
@@ -137,6 +156,26 @@
               "referenceFilename": {
                 "type": "string",
                 "pattern": "_ocr\\.[a-z0-9]+$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "fileRole": {
+                "const": "ocr"
+              }
+            },
+            "required": [
+              "fileRole"
+            ]
+          },
+          "then": {
+            "properties": {
+              "referenceFilename": {
+                "type": "string",
+                "pattern": "\\.(?:xml|txt|pdf)$"
               }
             }
           }
@@ -180,7 +219,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "object"
+        "object",
+        "sequence"
       ],
       "properties": {
         "object": {
@@ -316,7 +356,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 99999,
-              "description": "The absolute sequential capture number across the entire physical object identified by the barcode. Numbering must not reset at intellectual-unit boundaries. For example, if unit 1 ends at frame 980, unit 2 begins at sequenceNumber 981, represented as 00981 in the filename."
+              "description": "The five-digit number in the filename, as an integer. For pages and frames, the absolute capture sequence across the whole barcode-level object (it never resets at unit boundaries). For flat two-sided objects, one number per object, shared by its recto and verso captures; numbers still follow physical order across the whole object or box."
             },
             "side": {
               "type": "string",
@@ -324,7 +364,7 @@
                 "r",
                 "v"
               ],
-              "description": "The side indicator for two-sided objects. Matches the r or v filename convention for single-object item bags; for files named with a sequence number (required inside container-level bags) it records which side the image shows."
+              "description": "r (recto) or v (verso) when the capture shows one side of a flat object. Required whenever the filename contains _r_ or _v_, and must match it."
             },
             "sequenceLabel": {
               "type": "string",
@@ -381,6 +421,9 @@
                 ]
               }
             }
+          ],
+          "required": [
+            "sequenceNumber"
           ]
         },
         "notes": {
@@ -509,14 +552,6 @@
       },
       "then": {
         "properties": {
-          "asset": {
-            "properties": {
-              "referenceFilename": {
-                "type": "string",
-                "pattern": "^33433\\d{9}_\\d{5}_(?:pres|serv|access|ocr)\\.[a-z0-9]+$"
-              }
-            }
-          },
           "source": {
             "required": [
               "sequence"
@@ -526,6 +561,120 @@
                 "required": [
                   "unitIndex",
                   "sequenceNumber"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "required": [
+              "sequence"
+            ],
+            "properties": {
+              "sequence": {
+                "required": [
+                  "side"
+                ],
+                "properties": {
+                  "side": {
+                    "const": "r"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "asset": {
+            "properties": {
+              "referenceFilename": {
+                "type": "string",
+                "pattern": "_\\d{5}_r_(?:pres|prod|ocr)\\.[a-z0-9]+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "required": [
+              "sequence"
+            ],
+            "properties": {
+              "sequence": {
+                "required": [
+                  "side"
+                ],
+                "properties": {
+                  "side": {
+                    "const": "v"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "asset": {
+            "properties": {
+              "referenceFilename": {
+                "type": "string",
+                "pattern": "_\\d{5}_v_(?:pres|prod|ocr)\\.[a-z0-9]+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "asset"
+        ],
+        "properties": {
+          "asset": {
+            "required": [
+              "referenceFilename"
+            ],
+            "properties": {
+              "referenceFilename": {
+                "pattern": "_\\d{5}_[rv]_(?:pres|prod|ocr)\\.[a-z0-9]+$"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "required": [
+              "sequence"
+            ],
+            "properties": {
+              "sequence": {
+                "required": [
+                  "side"
                 ]
               }
             }

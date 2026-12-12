@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NYPL Vendor Digital Imaging — Inventory Metadata Template Generator (v5, schema 1.1)
+NYPL Vendor Digital Imaging — Inventory Metadata Template Generator (v5, schema 1.2)
 Generates a schema-compliant Excel workbook with:
   1. Instructions & Guidelines tab (Active on open, includes Division Code lookup table)
   2. Inventory Template tab (3-row header block, 100 pre-formatted data entry rows & drop-downs)
@@ -320,14 +320,14 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
 
     # Title Block
     ws_template.merge_cells(f"A1:{last_col}1")
-    ws_template["A1"] = "NYPL DIGITAL IMAGING INVENTORY — SCHEMA 1.1"
+    ws_template["A1"] = "NYPL DIGITAL IMAGING INVENTORY — SCHEMA 1.2"
     ws_template["A1"].font = Font(name="Calibri", size=16, bold=True, color="FFFFFF")
     ws_template["A1"].fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
     ws_template["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws_template.row_dimensions[1].height = 40
 
     ws_template.merge_cells(f"A2:{last_col}2")
-    ws_template["A2"] = "Standardized Sidecar Metadata Ingestion Sheet | Compliant with Digitized Image Schema v1.1"
+    ws_template["A2"] = "Standardized Sidecar Metadata Ingestion Sheet | Compliant with Digitized Image Schema v1.2"
     ws_template["A2"].font = Font(name="Calibri", size=11, italic=True, color="FFFFFF")
     ws_template["A2"].fill = PatternFill(start_color="334155", end_color="334155", fill_type="solid")
     ws_template["A2"].alignment = Alignment(horizontal="center", vertical="center")

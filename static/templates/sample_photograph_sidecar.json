@@ -1,12 +1,12 @@
 {
   "administrative": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "projectCode": "VDS_2026_001",
     "fundingSource": "National Endowment for the Humanities"
   },
   "asset": {
     "fileRole": "pres",
-    "referenceFilename": "33433123456789_r_pres.tif"
+    "referenceFilename": "33433123456789_00001_r_pres.tif"
   },
   "identifiers": {
     "barcode": "33433123456789",
@@ -22,6 +22,7 @@
       "format": "photographic print"
     },
     "sequence": {
+      "sequenceNumber": 1,
       "side": "r",
       "sequenceLabel": "Recto"
     },

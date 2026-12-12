@@ -1,6 +1,6 @@
 {
   "administrative": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "projectCode": "VDS_2026_007",
     "fundingSource": "Example Foundation Grant"
   },
@@ -46,7 +46,7 @@
       "version": "12.1"
     },
     "calibrationTarget": "VDS_2026_007_B003_20260112_003_target.tif",
-    "notes": "Raw un-inverted negative (U-File); the inverted positive is 33433222333444_00141_serv.tif. Film-station setup target (35mm black-and-white negatives) listed in the batch target log."
+    "notes": "Raw un-inverted negative (preservation file); the inverted positive (production file) is 33433222333444_00141_prod.jph. Film-station setup target (35mm black-and-white negatives) listed in the batch target log."
   },
   "digitizer": {
     "operator": {
