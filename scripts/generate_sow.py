@@ -30,6 +30,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
     HRFlowable,
+    KeepTogether,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -100,6 +101,7 @@ REQUIRED_COLUMNS: list[str] = [
 COL_PAGE_COUNT = "[INFO] estimated_page_count"
 COL_IS_OVERSIZED = "[INFO] is_oversized"
 COL_NEEDS_CATALOGING = "[INFO] needs_cataloging"
+COL_DIGITIZE = "[INFO] digitize"
 
 # Standard-industry microfilm frame estimates for 100-foot reels
 MICROFILM_ESTIMATES: dict[str, int] = {
@@ -109,6 +111,7 @@ MICROFILM_ESTIMATES: dict[str, int] = {
 
 # String values that map to boolean True for flag columns
 TRUTHY_VALUES: frozenset[str] = frozenset({"YES", "Y", "TRUE", "1", "T"})
+FALSY_VALUES: frozenset[str] = frozenset({"NO", "N", "FALSE", "0", "F"})
 
 # ---------------------------------------------------------------------------
 # PDF colour palette
@@ -153,6 +156,13 @@ def parse_inventory(excel_path: str) -> dict[str, Any]:
     """
     Parse the NYPL inventory Excel template and return aggregated statistics.
 
+    Inventories mix three kinds of rows: a barcoded item (one row, or one row
+    per intellectual unit), a unit inside a container-level box (packaging_level
+    = container, unit_index filled), and a container-level box whose contents
+    are not yet listed (packaging_level = container, unit_index blank, with an
+    image estimate for the whole box). Volume is therefore counted in barcodes
+    and units, never in rows. Rows marked "[INFO] digitize" = No are excluded.
+
     Raises:
         FileNotFoundError: If the file path does not exist.
         ValueError: If the expected sheet or required columns are missing.
@@ -164,6 +174,7 @@ def parse_inventory(excel_path: str) -> dict[str, Any]:
             sheet_name="Inventory Template",
             header=0,
             skiprows=TEMPLATE_SKIP_ROWS,
+            dtype={"barcode": str},
         )
     except FileNotFoundError:
         raise FileNotFoundError(f"File not found: {excel_path}")
@@ -182,68 +193,108 @@ def parse_inventory(excel_path: str) -> dict[str, Any]:
     if missing:
         raise ValueError(f"Missing required column(s): {', '.join(missing)}")
 
-    # ---- Numeric coercion for page/frame counts ----------------------------
-    df[COL_PAGE_COUNT] = (
-        pd.to_numeric(df[COL_PAGE_COUNT], errors="coerce").fillna(0).astype(int)
+    # Drop rows with no barcode (blank template rows)
+    df["barcode"] = df["barcode"].astype(str).str.strip().str.replace(r"\.0$", "", regex=True)
+    df = df[~df["barcode"].isin(["", "nan", "None"])].copy()
+    if df.empty:
+        raise ValueError("The inventory has no rows with a barcode.")
+
+    for col in ("object_type", "object_format"):
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    def flag(col: str, values: frozenset[str]) -> pd.Series:
+        if col not in df.columns:
+            return pd.Series(False, index=df.index)
+        return df[col].astype(str).str.strip().str.upper().isin(values)
+
+    df["_container"] = (
+        get_column_or_empty(df, "packaging_level").reindex(df.index)
+        .astype(str).str.strip().str.lower() == "container"
     )
+    df["_has_unit"] = (
+        pd.to_numeric(get_column_or_empty(df, "unit_index").reindex(df.index), errors="coerce")
+        .notna()
+    )
+    df["_skip"] = flag(COL_DIGITIZE, FALSY_VALUES)
+    skipped_units = int(df["_skip"].sum())
+    df = df[~df["_skip"]].copy()
 
-    # ---- Microfilm estimation logic ----------------------------------------
-    # Apply standard industry frame estimates when the count is absent (0).
+    # ---- Image estimates ---------------------------------------------------
+    # A blank or zero estimate means "not yet estimated", not "no images".
+    est = pd.to_numeric(df[COL_PAGE_COUNT], errors="coerce")
+    df["_est"] = est.where(est > 0)
+
+    # Roll microfilm with no count: apply a standard reel estimate once per
+    # barcode (not once per unit row, which would overcount multi-unit reels).
+    estimated_reels = 0
     for gauge, estimate in MICROFILM_ESTIMATES.items():
-        is_gauge = df["object_format"].astype(str).str.contains(
-            gauge, case=False, na=False
-        )
-        missing_count = df[COL_PAGE_COUNT] == 0
-        df.loc[is_gauge & missing_count, COL_PAGE_COUNT] = estimate
+        is_gauge = df["object_format"].str.contains(f"{gauge} roll microfilm", case=False)
+        for bc in df.loc[is_gauge, "barcode"].unique():
+            rows = df.index[df["barcode"] == bc]
+            if df.loc[rows, "_est"].isna().all():
+                df.loc[rows[0], "_est"] = estimate
+                estimated_reels += 1
 
-    # ---- Boolean / categorical flag columns --------------------------------
+    # ---- Volume ------------------------------------------------------------
+    items = df[~df["_container"]]
+    boxes = df[df["_container"]]
+    units = boxes[boxes["_has_unit"]]
+
+    est_by_barcode = df.groupby("barcode")["_est"].sum(min_count=1)
+    unestimated = set(est_by_barcode[est_by_barcode.isna()].index)
+
+    summary_rows = []
+    for (otype, ofmt), g in df.groupby(["object_type", "object_format"], sort=True):
+        summary_rows.append({
+            "object_type": otype or "(not specified)",
+            "object_format": ofmt or "(not specified)",
+            "items": g.loc[~g["_container"], "barcode"].nunique(),
+            "boxes": g.loc[g["_container"], "barcode"].nunique(),
+            "units": int((g["_container"] & g["_has_unit"]).sum()),
+            "est_images": int(g["_est"].sum()),
+        })
+    type_format_summary = pd.DataFrame(summary_rows)
+
+    # Boxes that appear under more than one format (counted under each)
+    box_formats = boxes.groupby("barcode")[["object_type", "object_format"]].apply(
+        lambda g: len(g.drop_duplicates())
+    ) if not boxes.empty else pd.Series(dtype=int)
+
+    # ---- Flags -------------------------------------------------------------
     for col, default in [(COL_IS_OVERSIZED, "NO"), (COL_NEEDS_CATALOGING, "NO")]:
         if col in df.columns:
             df[col] = df[col].astype(str).str.strip().str.upper()
         else:
             df[col] = default
+    notes = get_column_or_empty(df, "physical_condition_notes").reindex(df.index)
+    has_notes = notes.notna() & ~notes.astype(str).str.strip().str.lower().isin(["", "nan"])
 
-    if "physical_condition_notes" not in df.columns:
-        df["physical_condition_notes"] = ""
-
-    # ---- Aggregations ------------------------------------------------------
-    total_items = len(df)
-    total_est_images = int(df[COL_PAGE_COUNT].sum())
-
-    project_codes = ", ".join(get_clean_unique(get_column_or_empty(df, "project_code")))
-    funding_sources = ", ".join(
-        get_clean_unique(get_column_or_empty(df, "funding_source"))
-    )
-    divisions = ", ".join(get_clean_unique(get_column_or_empty(df, "division_code")))
-
-    type_format_summary = (
-        df.groupby(["object_type", "object_format"])
-        .agg(
-            item_count=("barcode", "count"),
-            total_est_pages=(COL_PAGE_COUNT, "sum"),
-        )
-        .reset_index()
-    )
-
-    oversized_count = df[df[COL_IS_OVERSIZED].isin(TRUTHY_VALUES)].shape[0]
-    needs_cat_count = df[df[COL_NEEDS_CATALOGING].isin(TRUTHY_VALUES)].shape[0]
-    condition_notes_count = df[
-        df["physical_condition_notes"].notna()
-        & (df["physical_condition_notes"].astype(str).str.strip() != "")
-        & (df["physical_condition_notes"].astype(str).str.lower() != "nan")
-    ].shape[0]
+    oversized_count = int(df[COL_IS_OVERSIZED].isin(TRUTHY_VALUES).sum())
+    needs_cat_count = int(df[COL_NEEDS_CATALOGING].isin(TRUTHY_VALUES).sum())
 
     return {
-        "project_codes": project_codes or "N/A",
-        "funding_sources": funding_sources or "N/A",
-        "divisions": divisions or "N/A",
-        "total_items": total_items,
-        "total_est_images": total_est_images,
+        "project_codes": ", ".join(get_clean_unique(get_column_or_empty(df, "project_code"))) or "N/A",
+        "funding_sources": ", ".join(get_clean_unique(get_column_or_empty(df, "funding_source"))) or "N/A",
+        "divisions": ", ".join(get_clean_unique(get_column_or_empty(df, "division_code"))) or "N/A",
+        "item_count": items["barcode"].nunique(),
+        "box_count": boxes["barcode"].nunique(),
+        "unit_count": len(units),
+        "boxes_without_units": boxes.groupby("barcode")["_has_unit"].any().eq(False).sum()
+        if not boxes.empty else 0,
+        "total_est_images": int(df["_est"].sum()),
+        "unestimated_items": len(unestimated & set(items["barcode"])),
+        "unestimated_boxes": len(unestimated & set(boxes["barcode"])),
+        "skipped_units": skipped_units,
+        "multi_format_boxes": int((box_formats > 1).sum()),
+        "has_roll_microfilm": bool(
+            df["object_format"].str.contains("roll microfilm", case=False).any()
+        ),
+        "estimated_reels": estimated_reels,
         "type_format_summary": type_format_summary,
         "oversized_count": oversized_count,
         "needs_cat_count": needs_cat_count,
-        "needs_cataloging": needs_cat_count > 0,   # pre-computed flag
-        "condition_notes_count": condition_notes_count,
+        "needs_cataloging": needs_cat_count > 0,
+        "condition_notes_count": int(has_notes.sum()),
     }
 
 
@@ -335,37 +386,39 @@ def _build_styles() -> dict[str, ParagraphStyle]:
 
 
 def _build_inventory_table(
-    summary: pd.DataFrame, styles: dict[str, ParagraphStyle]
+    data: dict[str, Any], styles: dict[str, ParagraphStyle]
 ) -> Table:
-    """Build the inventory breakdown table with alternating rows and a totals row."""
+    """Build the inventory breakdown table with alternating rows and a totals row.
+
+    Count columns appear only when the inventory has that kind of material:
+    barcoded items, container-level boxes, and the units listed inside them.
+    """
+    summary: pd.DataFrame = data["type_format_summary"]
     tb = styles["table_body"]
     tbo = styles["table_bold"]
 
-    header = [
-        Paragraph("<b>Object Type</b>", tbo),
-        Paragraph("<b>Object Format</b>", tbo),
-        Paragraph("<b>Items</b>", tbo),
-        Paragraph("<b>Est. Images</b>", tbo),
+    count_cols = [
+        (key, label, total) for key, label, total in (
+            ("items", "Items", data["item_count"]),
+            ("boxes", "Boxes", data["box_count"]),
+            ("units", "Units in Boxes", data["unit_count"]),
+        ) if total
     ]
-    rows = [header]
+    cols = count_cols + [("est_images", "Est. Images", data["total_est_images"])]
 
+    rows = [[Paragraph("<b>Object Type</b>", tbo), Paragraph("<b>Object Format</b>", tbo)]
+            + [Paragraph(f"<b>{label}</b>", tbo) for _, label, _ in cols]]
     for _, row in summary.iterrows():
-        rows.append([
-            Paragraph(str(row["object_type"]), tb),
-            Paragraph(str(row["object_format"]), tb),
-            Paragraph(f"{row['item_count']:,}", tb),
-            Paragraph(f"{row['total_est_pages']:,}", tb),
-        ])
+        rows.append([Paragraph(str(row["object_type"]), tb),
+                     Paragraph(str(row["object_format"]), tb)]
+                    + [Paragraph(f"{row[key]:,}" if row[key] else "—", tb) for key, _, _ in cols])
+    # Totals count each barcode once, even where a box spans several formats.
+    rows.append([Paragraph("<b>TOTAL</b>", tbo), Paragraph("", tb)]
+                + [Paragraph(f"<b>{total:,}</b>", tbo) for _, _, total in cols])
 
-    # Totals row
-    rows.append([
-        Paragraph("<b>TOTAL</b>", tbo),
-        Paragraph("", tb),
-        Paragraph(f"<b>{summary['item_count'].sum():,}</b>", tbo),
-        Paragraph(f"<b>{summary['total_est_pages'].sum():,}</b>", tbo),
-    ])
-
-    table = Table(rows, colWidths=[160, 160, 80, 100])
+    num_w = 74
+    text_w = (512 - num_w * len(cols)) / 2
+    table = Table(rows, colWidths=[text_w, text_w] + [num_w] * len(cols), repeatRows=1)
 
     # Alternating stripe commands (skip header row 0 and totals row -1)
     stripe_cmds = [
@@ -394,6 +447,45 @@ def _build_inventory_table(
     ]))
 
     return table
+
+
+def _volume_lines(data: dict[str, Any]) -> list[str]:
+    """Describe the physical and image volume in plain sentences."""
+    def n(count: int, word: str, plural: str = "") -> str:
+        return f"{count:,} {word if count == 1 else (plural or word + 's')}"
+
+    parts = []
+    if data["item_count"]:
+        parts.append(n(data["item_count"], "barcoded item"))
+    if data["box_count"]:
+        box = n(data["box_count"], "box", "boxes")
+        box += " digitized at container level"
+        detail = []
+        if data["unit_count"]:
+            detail.append(f"{n(data['unit_count'], 'listed unit')}")
+        if data["unit_count"] and data["boxes_without_units"]:
+            detail.append(f"{n(data['boxes_without_units'], 'box', 'boxes')} not yet listed")
+        if detail:
+            box += f" ({'; '.join(detail)})"
+        parts.append(box)
+    lines = [f"<b>Physical Volume:</b> {' and '.join(parts)}"]
+
+    images = f"<b>Estimated Total Image Volume:</b> {data['total_est_images']:,} images"
+    gaps = []
+    if data["unestimated_boxes"]:
+        gaps.append(n(data["unestimated_boxes"], "box", "boxes"))
+    if data["unestimated_items"]:
+        gaps.append(n(data["unestimated_items"], "item"))
+    if gaps:
+        images += (f" (excludes {' and '.join(gaps)} not yet estimated; see the note "
+                   "under Section 2)")
+    lines.append(images)
+    if data["skipped_units"]:
+        lines.append(
+            f"<b>Not to Be Digitized:</b> {n(data['skipped_units'], 'listed unit')} marked "
+            "\"digitize: No\" in the inventory, excluded from all counts above"
+        )
+    return lines
 
 
 def generate_sow_pdf(
@@ -487,37 +579,60 @@ def generate_sow_pdf(
     # ---- Section 1: Project Overview ---------------------------------------
     story.append(HRFlowable(width="100%", thickness=0.5, color=CLR_RULE, spaceAfter=2))
     story.append(Paragraph("1. Project Overview &amp; Scope", styles["heading"]))
-    story.append(Paragraph(
-        f"• <b>Project Code(s):</b> {data['project_codes']}<br/>"
-        f"• <b>Division(s):</b> {data['divisions']}<br/>"
-        f"• <b>Funding Source(s):</b> {data['funding_sources']}<br/>"
-        f"• <b>Total Item Volume:</b> {data['total_items']:,} item(s)<br/>"
-        f"• <b>Estimated Total Image Volume:</b> {data['total_est_images']:,} pages / images",
-        styles["body"],
-    ))
+    overview = [
+        f"<b>Project Code(s):</b> {data['project_codes']}",
+        f"<b>Division(s):</b> {data['divisions']}",
+        f"<b>Funding Source(s):</b> {data['funding_sources']}",
+        *_volume_lines(data),
+    ]
+    story.append(Paragraph("<br/>".join(f"• {line}" for line in overview), styles["body"]))
 
     # ---- Section 2: Inventory Breakdown ------------------------------------
     story.append(HRFlowable(width="100%", thickness=0.5, color=CLR_RULE, spaceAfter=2))
-    story.append(Paragraph("2. Inventory Breakdown", styles["heading"]))
-    story.append(_build_inventory_table(data["type_format_summary"], styles))
-    story.append(Paragraph(
-        "Note: Where exact frame counts for microforms are unavailable, estimates are "
-        "calculated using standard 100-foot reel averages — typically 800 frames for 35mm "
-        "and 2,500 frames for 16mm — based on common library digitization benchmarks. "
-        "Actual counts will vary by reduction ratio, document size, and filming standard.",
-        styles["disclaimer"],
-    ))
+    heading = Paragraph("2. Inventory Breakdown", styles["heading"])
+    table = _build_inventory_table(data, styles)
+    # Keep the heading with a short table; let long tables split (header repeats).
+    if len(data["type_format_summary"]) <= 15:
+        story.append(KeepTogether([heading, table]))
+    else:
+        story.extend([heading, table])
+    notes: list[str] = []
+    if data["box_count"]:
+        notes.append(
+            "Boxes are digitized at container level: each box is one barcode and one "
+            "delivery package, and the units listed for it (folders, sleeves, or "
+            "individual items) are its unit subdirectories."
+            + (" A box holding more than one format is counted under each of its formats; "
+               "the total counts each box once." if data["multi_format_boxes"] else "")
+        )
+    if data["unestimated_boxes"] or data["unestimated_items"]:
+        notes.append(
+            "Image counts are not yet available for some materials, and the estimated "
+            "image volume excludes them. Please quote per-image rates for each format so "
+            "that the final cost can be confirmed once counts are known, and note any "
+            "survey or scoping charge separately."
+        )
+    if data["has_roll_microfilm"] and data["estimated_reels"]:
+        notes.append(
+            f"Where exact frame counts for roll microfilm are unavailable "
+            f"({data['estimated_reels']:,} reel{'' if data['estimated_reels'] == 1 else 's'}), "
+            "estimates use standard 100-foot reel averages — typically 800 frames for 35mm "
+            "and 2,500 frames for 16mm — based on common library digitization benchmarks. "
+            "Actual counts will vary by reduction ratio, document size, and filming standard."
+        )
+    for note in notes:
+        story.append(Paragraph(f"Note: {note}", styles["disclaimer"]))
     story.append(Spacer(1, 6))
 
     # ---- Section 3: Special Handling ---------------------------------------
     story.append(HRFlowable(width="100%", thickness=0.5, color=CLR_RULE, spaceAfter=2))
     story.append(Paragraph("3. Special Handling &amp; Logistics Flags", styles["heading"]))
     story.append(Paragraph(
-        f"• <b>Oversized Items:</b> {data['oversized_count']} item(s) flagged as oversized.<br/>"
-        f"• <b>Condition Notes:</b> {data['condition_notes_count']} item(s) have documented "
-        f"physical condition notes.<br/>"
-        f"• <b>Cataloging Required:</b> {data['needs_cat_count']} item(s) require cataloging "
-        f"and bibliographic services from the vendor.",
+        f"• <b>Oversized:</b> {data['oversized_count']:,} item(s) or unit(s) flagged as oversized.<br/>"
+        f"• <b>Condition Notes:</b> {data['condition_notes_count']:,} item(s) or unit(s) have "
+        f"documented physical condition notes.<br/>"
+        f"• <b>Cataloging Required:</b> {data['needs_cat_count']:,} item(s) or unit(s) require "
+        f"cataloging and bibliographic services from the vendor.",
         styles["body"],
     ))
 
