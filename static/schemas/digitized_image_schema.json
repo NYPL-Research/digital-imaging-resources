@@ -327,12 +327,17 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 999,
-              "description": "The unit identifier corresponding to the enclosing unit directory; for example, 1 corresponds to data/u001/. A unit is either an intellectual unit within one physical carrier (such as a pamphlet on a microfilm reel) or, in container-level bags, a physical subunit such as a folder in an archival box, numbered in physical order. The unit index does not alter or reset sequenceNumber."
+              "description": "The unit number corresponding to the enclosing unit directory; for example, 1 corresponds to data/u001/. A unit is either an intellectual unit within one physical carrier (such as a pamphlet on a microfilm reel) or, in container-level bags, a physical subunit such as a folder in an archival box, numbered in physical order. The unit index does not alter or reset sequenceNumber."
             },
             "unitTitle": {
               "type": "string",
               "minLength": 1,
-              "description": "A human-readable title for the unit, mapped from the Library-supplied inventory spreadsheet (for folders, normally the folder title from the finding aid or the folder label)."
+              "description": "A human-readable title for the unit, mapped from the Library-supplied inventory spreadsheet (for folders, normally the folder title from the finding aid or the folder label). Record the unit's own number or identifier in unitIdentifier."
+            },
+            "unitIdentifier": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The holding division's own identifier for the unit, such as a finding-aid folder number or a negative or job number written on a sleeve, mapped from the inventory unit_identifier column. It links the unit to its description elsewhere (finding aid, catalog, or curatorial inventory). It need not be unique and is never used in filenames or directory names; unitIndex remains the unit's key."
             },
             "unitType": {
               "type": "string",
@@ -401,6 +406,18 @@
               "if": {
                 "required": [
                   "unitType"
+                ]
+              },
+              "then": {
+                "required": [
+                  "unitIndex"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "unitIdentifier"
                 ]
               },
               "then": {

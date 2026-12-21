@@ -19,8 +19,9 @@ The authoritative JSON Schema is maintained as a separate, publicly accessible f
 - **Sample Split Microfilm Sidecar (Multi-Unit):** [sample_split_microfilm_sidecar.json](/digital-imaging-resources/templates/sample_split_microfilm_sidecar.json)
 - **Sample Archival Box Sidecars (Container-Level):** [negative frame in a folder](/digital-imaging-resources/templates/sample_archival_box_negative_sidecar.json) · [contact sheet verso in a folder](/digital-imaging-resources/templates/sample_archival_box_contact_sheet_sidecar.json)
 
-The current schema version is **1.2**. Record the version used in `administrative.schemaVersion`.
+The current schema version is **1.3**. Record the version used in `administrative.schemaVersion`.
 
+- **1.3** adds the optional `source.sequence.unitIdentifier`: the holding division's own identifier for a unit, such as a finding-aid folder number or the negative number on a plate's sleeve (Section 3.3). It is carried from the inventory's `unit_identifier` column, need not be unique, and never appears in filenames or directory names. All 1.2 sidecars remain valid apart from the version number.
 - **1.2** sets the file roles to `pres` (preservation, TIFF), `prod` (production: lossless HTJ2K `.jph`, preferred, or lossless TIFF `.tif`), and `ocr`; access derivatives are no longer delivered. It also gives every file a five-digit number and places `r`/`v` after it for captures of one side of a flat object, single prints included (`33433123456789_00001_r_pres.tif`); the earlier side-only form (`33433123456789_r_pres.tif`) is no longer valid. `source.sequence.sequenceNumber` is now required in every sidecar (Section 3.1).
 - **1.1** added container-level packaging for archival boxes (Section 3.3), aligned filenames with the transmissive model (no `negative`/`positive` components), and required `digitizationProcess.calibrationTarget` to name the batch-level target image (Section 3.5).
 
@@ -171,14 +172,14 @@ Each intellectual unit is represented by a zero-padded unit subdirectory inside 
     └── u002/
 ```
 
-The unit identifier is recorded in two places:
+The unit number is recorded in two places:
 
 1. the enclosing directory, such as `data/u002/`; and
 2. the JSON sidecar property `source.sequence.unitIndex`, where the integer `2` corresponds to `u002`.
 
-A human-readable intellectual-unit title is recorded in `source.sequence.unitTitle`.
+A human-readable intellectual-unit title is recorded in `source.sequence.unitTitle`. When the inventory supplies the unit's own identifier, it is recorded in `source.sequence.unitIdentifier` (Section 3.3).
 
-The unit identifier must not appear in `referenceFilename`.
+The unit number must not appear in `referenceFilename`.
 
 Sequence numbering must remain absolute and uninterrupted across the entire physical object. It must not restart when a new intellectual unit begins.
 
@@ -240,7 +241,7 @@ When an archival box is digitized as a whole, the **box barcode** names the bag 
 Every sidecar in a container-level bag:
 
 - sets `source.packagingLevel` to `container`;
-- records the unit in `source.sequence`: `unitIndex` (required; matches the `u###` directory), `unitType` (`folder`, `envelope`, `sleeve`, `packet`, `item`, or `other`), `unitTitle`, and, when supplied on the inventory, `unitAspaceComponentId`;
+- records the unit in `source.sequence`: `unitIndex` (required; matches the `u###` directory), `unitType` (`folder`, `envelope`, `sleeve`, `packet`, `item`, or `other`), `unitTitle`, and, when supplied on the inventory, `unitIdentifier` and `unitAspaceComponentId`;
 - uses an absolute `sequenceNumber` that runs continuously across the whole box, in physical order, and never restarts at a folder boundary;
 - names files by the same rule as every other delivery: the five-digit number, plus `_r` or `_v` (and `side` in the sidecar) when the image shows one side of a flat object; and
 - describes in `source.object` the object **this image** shows, not the box. A folder of mixed materials therefore contains sidecars with different object types and formats.
@@ -254,7 +255,8 @@ For example, the third folder of a theater-records box holds contact sheets and 
   "sequence": {
     "unitIndex": 3,
     "unitType": "folder",
-    "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+    "unitTitle": "Production photographs, programs, and negatives, 1948",
+    "unitIdentifier": "Folder 3",
     "unitAspaceComponentId": "aspace_ao_7a91f0",
     "sequenceNumber": 127,
     "side": "v",
@@ -270,13 +272,16 @@ For example, the third folder of a theater-records box holds contact sheets and 
   "sequence": {
     "unitIndex": 3,
     "unitType": "folder",
-    "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+    "unitTitle": "Production photographs, programs, and negatives, 1948",
+    "unitIdentifier": "Folder 3",
     "unitAspaceComponentId": "aspace_ao_7a91f0",
     "sequenceNumber": 141,
     "sequenceLabel": "35mm negative strip 2, frame 4"
   }
 }
 ```
+
+`unitIndex` and `unitIdentifier` do different jobs. `unitIndex` is the unit's position in the box as captured (`u003` is the third unit in physical order) and is the unit's key in the bag. `unitIdentifier` is whatever the holding division calls the unit, carried over from the inventory so the images can be matched to the unit's description in the finding aid, catalog, or curatorial inventory. Here the two happen to agree; they need not. For a box of glass plate negatives, for example, the plate in `u011` might carry `"unitType": "item"` and `"unitIdentifier": "B006-85"`, the job and negative number on its sleeve. Identifiers may repeat or be missing within a box; vendors record them exactly as supplied and never use them in filenames or directory names.
 
 Complete examples: [sample_archival_box_contact_sheet_sidecar.json](/digital-imaging-resources/templates/sample_archival_box_contact_sheet_sidecar.json) and [sample_archival_box_negative_sidecar.json](/digital-imaging-resources/templates/sample_archival_box_negative_sidecar.json).
 
