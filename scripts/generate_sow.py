@@ -6,7 +6,13 @@ Reads an NYPL inventory Excel template and produces a formatted PDF Statement
 of Work (SOW) for submission to a digitization vendor.
 
 Usage:
-    python nypl_sow_generator.py -i inventory.xlsx --vendor BLW --ocr
+    python generate_sow.py -i inventory.xlsx --vendor BLW --ocr \
+        --contact-name "Name" --contact-email "name@nypl.org"
+
+    # Specialist vendor: TIFF production files and a file metadata
+    # spreadsheet in place of JSON sidecars (BagIt packaging still required)
+    python generate_sow.py -i inventory.xlsx --vendor CAW --alternate-deliverables \
+        --contact-name "Name" --contact-email "name@nypl.org"
 
 Dependencies:
     pip install pandas openpyxl reportlab
@@ -54,6 +60,25 @@ DELIVERY_ADDRESS = """\
 New York Public Library<br/>
 31-11 Thomson Ave., Room 305<br/>
 Long Island City, NY 11101"""
+
+SPEC_BASE = "https://nypl-research.github.io/digital-imaging-resources/docs/vendor_digitization"
+
+# Columns of the file metadata spreadsheet that replaces JSON sidecars under
+# --alternate-deliverables. Barcode, sequence number, side and file role are
+# read from the filename, and item-level fields come from the Library's
+# inventory, so the vendor records only what the filename cannot carry.
+FILE_METADATA_COLUMNS: list[tuple[str, str, str]] = [
+    ("file_path", "Required",
+     "Path of the file within its bag, e.g. 33433012345678/data/u003/33433012345678_00141_pres.tif"),
+    ("sequence_label", "Optional", "Human-readable position, e.g. Recto, Page 42, Front cover"),
+    ("capture_date", "Required", "Date of capture, YYYY-MM-DD"),
+    ("capture_device", "Required", "Camera or scanner make and model"),
+    ("lens", "Optional", "Lens, if applicable"),
+    ("capture_software", "Required", "Capture software name and version"),
+    ("calibration_target", "Required", "Filename of the target image this capture was made under"),
+    ("operator", "Optional", "Name or initials of the operator"),
+    ("notes", "Optional", "Condition observations, capture exceptions, or other notes"),
+]
 
 # ---------------------------------------------------------------------------
 # Excel template constants
@@ -499,19 +524,55 @@ def generate_sow_pdf(
     # ---- Section 4: Technical Specifications -------------------------------
     story.append(HRFlowable(width="100%", thickness=0.5, color=CLR_RULE, spaceAfter=2))
     story.append(Paragraph("4. Technical Specifications", styles["heading"]))
+    alt = args.alternate_deliverables
+    docs = [("Digital Asset Specifications", "digital_asset_specifications")]
+    if not alt:
+        docs.append(("JSON Sidecar Schema and Validation", "json_schema_sidecar"))
+    docs.append(("Inventory Spreadsheet Instructions", "inventory_spreadsheet_spec"))
+    links = "<br/><br/>".join(
+        f"<b>{n}. {label}:</b><br/>"
+        f'<a href="{SPEC_BASE}/{slug}/" color="{link_color}">{slug}</a>'
+        for n, (label, slug) in enumerate(docs, start=1)
+    )
+    intro = (
+        "Vendor shall adhere strictly to NYPL's image-based digitization standards, "
+        "with the project-specific modifications listed below, which take precedence "
+        "over the linked documentation where they differ."
+        if alt else
+        "Vendor shall adhere strictly to NYPL's image-based digitization standards."
+    )
     story.append(Paragraph(
-        "Vendor shall adhere strictly to NYPL's image-based digitization standards. "
-        "Please review the following required documentation:<br/><br/>"
-        f"<b>1. Digital Asset Specifications:</b><br/>"
-        f'<a href="https://nypl-research.github.io/digital-imaging-resources/docs/vendor_digitization/digital_asset_specifications/" color="{link_color}">digital_asset_specifications</a>'
-        f"<br/><br/>"
-        f"<b>2. JSON Sidecar Schema and Validation:</b><br/>"
-        f'<a href="https://nypl-research.github.io/digital-imaging-resources/docs/vendor_digitization/json_schema_sidecar/" color="{link_color}">json_schema_sidecar</a>'
-        f"<br/><br/>"
-        f"<b>3. Inventory Spreadsheet Instructions:</b><br/>"
-        f'<a href="https://nypl-research.github.io/digital-imaging-resources/docs/vendor_digitization/inventory_spreadsheet_spec/" color="{link_color}">inventory_spreadsheet_spec</a>',
+        f"{intro} Please review the following required documentation:<br/><br/>{links}",
         styles["body"],
     ))
+
+    if alt:
+        story.append(Paragraph(
+            "<b>Project-Specific Modifications:</b>", styles["body"],
+        ))
+        mods = [
+            "<b>TIFF production files.</b> Production (<i>prod</i>) files shall be delivered "
+            "as lossless TIFF (.tif, ZIP/Deflate compression) as described in Section 2.6.3 "
+            "of the Digital Asset Specifications, in place of HTJ2K. Preservation "
+            "(<i>pres</i>) files remain TIFF as specified for each material type. All other "
+            "requirements for each file role (bit depth, color profile, resolution, "
+            "cropping, inversion of negatives, and embedded metadata) still apply.",
+
+            "<b>File metadata spreadsheet in place of JSON sidecars.</b> JSON sidecar files "
+            "are not required for this project. Instead, the vendor shall deliver one file "
+            "metadata spreadsheet per delivery batch, with one row for every delivered "
+            "preservation, production, and OCR file. Name it "
+            "<i>[project_code]_[batch_id]_file_metadata.csv</i> (or .xlsx) and place it in "
+            "the <i>data/</i> directory of the batch's calibration target bag, alongside "
+            "<i>target_log.csv</i>. The required columns are listed in Appendix A.",
+
+            "<b>BagIt packaging still required.</b> File naming, the one-bag-per-barcode "
+            "rule, unit subdirectories, MD5 manifests, and the batch calibration target "
+            "bag remain as specified in Section 7 of the Digital Asset Specifications.",
+        ]
+        for m in mods:
+            story.append(Paragraph(f"• {m}", styles["list"]))
+        story.append(Spacer(1, 6))
 
     # ---- Section 4 key requirements callout --------------------------------
     story.append(Paragraph(
@@ -524,20 +585,25 @@ def generate_sow_pdf(
         "naming conventions, metadata fields, or delivery structures without prior "
         "written approval from the Library.",
 
-        "<b>File counts per physical item.</b> Transmissive film and glass negatives "
-        "require six (6) files per physical item (two preservation masters, two service "
-        "files, and two access JPEGs — one negative-polarity and one positive-polarity "
-        "each). Natively positive slides and transparencies require three (3) files. "
-        "Reflective materials follow the standard three-file structure unless otherwise "
-        "specified. Vendors must confirm their pricing reflects the correct file count "
-        "for each format in this project.",
+        "<b>Two files per captured image.</b> Every captured image is delivered as one "
+        "preservation file (<i>pres</i>, TIFF) and one production file (<i>prod</i>, "
+        + ("TIFF" if alt else "HTJ2K preferred, or TIFF") +
+        "), for all material types. For negatives (film and glass), the preservation "
+        "file is the raw, un-inverted negative and the production file is the inverted "
+        "positive; no other polarity version is delivered. Access derivatives such as "
+        "JPEGs are not delivered. Each side of a flat object captured separately (e.g., "
+        "recto and verso) is its own captured image. OCR files are added only where OCR "
+        "is in scope. Vendors must confirm their pricing reflects this file structure.",
 
-        "<b>JSON sidecar 1:1 pairing and co-location.</b> Every delivered asset — "
-        "including all preservation masters, service files, access derivatives, and OCR "
-        "files — must be accompanied by exactly one matching JSON sidecar file. Bulk or "
-        "combined JSON manifests do not satisfy this requirement. The sidecar filename "
-        "must match its paired asset character-for-character, changing only the "
-        "extension to .json, and must reside in the same directory as its paired asset.",
+        *([] if alt else [
+            "<b>JSON sidecar 1:1 pairing and co-location.</b> Every delivered asset — "
+            "including all preservation, production, and OCR files — must be "
+            "accompanied by exactly one matching JSON sidecar file. Bulk or combined "
+            "JSON manifests do not satisfy this requirement. The sidecar filename must "
+            "match its paired asset character-for-character, changing only the "
+            "extension to .json, and must reside in the same directory as its paired "
+            "asset.",
+        ]),
 
         "<b>Continuous absolute sequence numbering.</b> For multi-unit items (e.g., "
         "microfilm reels containing multiple distinct intellectual works), the physical "
@@ -606,13 +672,43 @@ def generate_sow_pdf(
     story.append(HRFlowable(width="100%", thickness=0.5, color=CLR_RULE, spaceAfter=2))
     story.append(Paragraph(f"{delivery_section}. Deliverables &amp; Shipping Addresses", styles["heading"]))
     story.append(Paragraph(
-        f"Please ship the first hard drive immediately for review, and the remainder in "
-        f"batches of 3–5 hard drives.<br/><br/>"
+        f"Please ship the first hard drive for Library review as soon as it is complete. "
+        f"For larger projects, ship the remaining drives in batches of 3–5; for smaller "
+        f"projects, the remaining drives may ship together, or as agreed with the "
+        f"Library.<br/><br/>"
         f"<b>Ship Digital Assets (Hard Drives) To:</b><br/>"
         f"{args.contact_name}<br/>"
         f"{DELIVERY_ADDRESS}",
         styles["body"],
     ))
+
+    # ---- Appendix A: file metadata spreadsheet (alternate deliverables) ----
+    if alt:
+        story.append(HRFlowable(width="100%", thickness=0.5, color=CLR_RULE, spaceAfter=2))
+        story.append(Paragraph("Appendix A. File Metadata Spreadsheet", styles["heading"]))
+        story.append(Paragraph(
+            "One row per delivered file, using these column names in this order as the "
+            "first row. The Library reads the barcode, sequence number, side, and file "
+            "role from the filename and takes item-level information from its inventory, "
+            "so these do not need to be repeated.",
+            styles["body"],
+        ))
+        tb, tbo = styles["table_body"], styles["table_bold"]
+        rows = [[Paragraph("<b>Column</b>", tbo), Paragraph("<b>Use</b>", tbo),
+                 Paragraph("<b>Contents</b>", tbo)]]
+        rows += [[Paragraph(c, tb), Paragraph(u, tb), Paragraph(d, tb)]
+                 for c, u, d in FILE_METADATA_COLUMNS]
+        table = Table(rows, colWidths=[110, 60, 342], repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), CLR_BLUE_LIGHT),
+            ("TEXTCOLOR", (0, 0), (-1, 0), CLR_HEADER_TXT),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("GRID", (0, 0), (-1, -1), 0.4, CLR_BORDER),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            *[("BACKGROUND", (0, i), (-1, i), CLR_STRIPE) for i in range(2, len(rows), 2)],
+        ]))
+        story.append(table)
 
     # ---- Build PDF ---------------------------------------------------------
     doc.build(story, onFirstPage=add_header_footer, onLaterPages=add_header_footer)
@@ -648,6 +744,14 @@ def main() -> None:
     parser.add_argument("--ocr", action="store_true", help="Include OCR/text extraction services.")
     parser.add_argument("--vendor-shipping", action="store_true", help="Include secure vendor transit.")
     parser.add_argument("--vendor-packing", action="store_true", help="Include on-site vendor packing.")
+    parser.add_argument(
+        "--alternate-deliverables", action="store_true",
+        help=(
+            "For specialist vendors who cannot produce HTJ2K or JSON sidecars: require "
+            "TIFF production files and a per-batch file metadata spreadsheet instead of "
+            "JSON sidecars. BagIt packaging is still required."
+        ),
+    )
 
     # Contact info — no hardcoded personal defaults
     parser.add_argument(
