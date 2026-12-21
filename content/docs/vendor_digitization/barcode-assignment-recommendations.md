@@ -105,7 +105,7 @@ Box barcode: 33433111111111        → one BagIt bag, packagingLevel "container"
 This reuses the multi-unit structure the Library already specifies for microfilm reels and bound volumes containing several works:
 
 - each unit is a `data/u###/` directory inside the box's bag, numbered in physical order;
-- each JSON sidecar records the unit in `source.sequence` (`unitIndex`, `unitType`, `unitTitle`, and, where available, `unitAspaceComponentId`);
+- each JSON sidecar records the unit in `source.sequence` (`unitIndex`, `unitType`, `unitTitle`, and, where available, `unitIdentifier` and `unitAspaceComponentId`);
 - image sequence numbers run continuously across the whole box and never restart at a folder boundary; and
 - filenames do not change: every file is still named from the box barcode.
 
@@ -608,6 +608,7 @@ Every JSON sidecar in the bag includes:
 | `source.sequence.unitIndex` | The folder's unit number from the inventory (matches the `u###` directory) |
 | `source.sequence.unitType` | `folder`, `envelope`, `sleeve`, `packet`, `item`, or `other` |
 | `source.sequence.unitTitle` | The folder title from the inventory |
+| `source.sequence.unitIdentifier` | The division's own number for the folder or item (for example, the finding-aid folder number or a negative number), when the inventory supplies one |
 | `source.sequence.unitAspaceComponentId` | The folder's ArchivesSpace archival-object identifier, when the inventory supplies one |
 | `source.sequence.sequenceNumber` | The number in the filename: the image's position in the box for pages and frames, or the object's number for flat objects |
 | `source.sequence.side` | `r` or `v`, matching the filename, when the image shows one side of a flat object |

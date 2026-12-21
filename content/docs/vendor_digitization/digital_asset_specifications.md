@@ -688,7 +688,7 @@ Prior to production or upon shipment delivery, the Library will provide the vend
 - **Primary Identifiers:** Library barcode (`barcode` matching `^33433\d{9}$`), `division_code`, `bnumber`, `classmark`, `aspace_component_id`, `collection_id`, and `item_title`
 - **Physical Object Classification:** Controlled vocabulary pairings for `object_type` and `object_format`, alongside any `physical_condition_notes` observed at selection
 - **Known Multi-Unit Structure:** When identified before capture, `unit_index` and `unit_title` for distinct intellectual units contained within a single physical barcode-level object (for example, multiple pamphlets on one microfilm reel). Unit boundaries discovered or refined during capture must be recorded by the vendor as part of the production metadata.
-- **Container-Level Boxes:** For boxes marked `packaging_level` = `container`, one row per folder or other unit with `unit_index`, `unit_type`, `unit_title`, and, where available, `unit_aspace_component_id`, plus planning fields `[INFO] formats_present` and `[INFO] digitize`. Container-level units are fixed by the Library; the vendor reports discrepancies rather than creating or renumbering units.
+- **Container-Level Boxes:** For boxes marked `packaging_level` = `container`, one row per folder or other unit with `unit_index`, `unit_type`, `unit_title`, and, where available, `unit_identifier` and `unit_aspace_component_id`, plus planning fields `[INFO] formats_present` and `[INFO] digitize`. Container-level units are fixed by the Library; the vendor reports discrepancies rather than creating or renumbering units.
 
 #### Phase 2: Vendor-Generated JSON Synthesis
 

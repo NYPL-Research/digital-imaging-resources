@@ -1,6 +1,6 @@
 {
   "administrative": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "projectCode": "VDS_2026_007",
     "fundingSource": "Example Foundation Grant"
   },
@@ -25,7 +25,8 @@
     "sequence": {
       "unitIndex": 3,
       "unitType": "folder",
-      "unitTitle": "Folder 3: Production photographs, programs, and negatives, 1948",
+      "unitTitle": "Production photographs, programs, and negatives, 1948",
+      "unitIdentifier": "Folder 3",
       "unitAspaceComponentId": "aspace_ao_7a91f0",
       "sequenceNumber": 127,
       "side": "v",

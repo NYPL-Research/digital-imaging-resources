@@ -53,18 +53,26 @@ All units of one physical item are delivered in **one BagIt bag** named by the b
 When a whole archival box is digitized under the box barcode, its folders are **not** barcoded. Instead, list every folder as its own row:
 
 * Repeat the **box barcode** in `barcode` on every row, and set `packaging_level` to `container`.
-* Number the folders `1`, `2`, `3`, … in `unit_index`, **in physical box order**. Numbering follows the box, not the finding aid's folder numbers; record the finding-aid folder number in `unit_title` (e.g., *"Folder 7: Correspondence, 1948"*).
+* Number the folders `1`, `2`, `3`, … in `unit_index`, **in physical box order**. Numbering follows the box, not the finding aid's folder numbers; record the finding-aid folder number in `unit_identifier` (e.g., *"Folder 7"*) and the folder title in `unit_title` (e.g., *"Correspondence, 1948"*).
 * Choose the kind of grouping in `unit_type` (`folder`, `envelope`, `sleeve`, `packet`, or `item` for a loose object lying directly in the box).
 * Enter the folder's ArchivesSpace archival-object identifier, when one exists, in `unit_aspace_component_id`. The box-level identifier stays in `aspace_component_id`.
 * Use `item_title` for the box (repeated on each row) and `object_type` / `object_format` for the folder's main format.
 * For folders that combine formats, list everything present in `[INFO] formats_present` (e.g., *"contact sheets; 35mm b&w negative strips; programs"*). Vendors use this for pricing and equipment routing; each delivered image records its own format.
 * **List every folder, including those that will not be digitized** (empty, restricted, or too fragile). Mark them `No` in `[INFO] digitize` and explain why in `physical_condition_notes`. They keep their unit number so the box can be checked in full when it is returned; no directory is created for them in the delivery.
 
+### 2.4 Individually Numbered Items in a Box (One Row per Item)
+Some boxes hold individually described items that are not barcoded, such as glass plate negatives or film negatives in numbered sleeves. Treat these like folders (Section 2.3): one row per item, the box barcode repeated, `packaging_level` set to `container`, and `unit_index` numbered in physical box order. Choose `item` (or `sleeve` or `envelope`, if that is how the item is housed) in `unit_type`, and record the number the division uses for the item, such as a job and negative number, in `unit_identifier`.
+
+`unit_identifier` links each unit to its description in the finding aid, catalog, or curatorial inventory, so that description does not need to be copied into the vendor inventory. It may be repeated or missing for some units; record it exactly as the division has it. It is never used to name files or directories: `unit_index` remains the unit's key, so physical order in the box matters even when items are numbered.
+
+### 2.5 What Belongs in the Inventory
+The inventory carries what the vendor needs to capture and package correctly (barcode, units and their order, format, condition, image counts) and the identifiers that connect each file to its catalog or finding-aid description. Fuller curatorial description, such as dates, scope notes, series, and provenance, stays in the catalog, finding aid, or source spreadsheet, linked through `bnumber`, `aspace_component_id`, `unit_aspace_component_id`, and `unit_identifier`. A short date or descriptive phrase may be included in `item_title` or `unit_title` where it helps the vendor recognize the item.
+
 The vendor must not add, renumber, merge, or reorder units. If the box does not match the inventory, the vendor stops work on that box and reports the discrepancy so the Library can issue a corrected inventory. See the *Barcode Assignment and Application Recommendations*, Section 7, for when a folder should be barcoded separately instead.
 
 ---
 
-## 3. Column Specification (A–V)
+## 3. Column Specification (A–W)
 
 The spreadsheet follows an ordered curatorial citation structure, grouping `division_code`, `shelf_locator`, and `bnumber` together, followed by the unit columns used for multi-unit items and container-level boxes.
 
@@ -85,19 +93,20 @@ The spreadsheet follows an ordered curatorial citation structure, grouping `divi
 | M | `packaging_level` | `source.packagingLevel` | No | `item`, `container` | Blank means `item`. Use `container` for archival boxes digitized as one package; use dropdown |
 | N | `unit_index` | `source.sequence.unitIndex` | Conditional | Integer 1–999 | Required for multi-unit items and every container-level row; maps to the `u###` directory (e.g., `2` → `u002`) |
 | O | `unit_type` | `source.sequence.unitType` | Conditional | Controlled vocabulary | Required when `unit_index` is filled; use dropdown |
-| P | `unit_title` | `source.sequence.unitTitle` | No | Free text | Folder title (including the finding-aid folder number) or the title of an intellectual unit |
-| Q | `unit_aspace_component_id` | `source.sequence.unitAspaceComponentId` | No | String | ArchivesSpace archival object for this folder or unit |
-| R | `[INFO] estimated_page_count` | *(None)* | No | Integer | Estimated images for this row (pages, sides, or frames); strip before sidecar creation |
-| S | `[INFO] is_oversized` | *(None)* | No | `Yes`, `No` | Use dropdown; strip before sidecar creation |
-| T | `[INFO] needs_cataloging` | *(None)* | No | `Yes`, `No` | Use dropdown; strip before sidecar creation |
-| U | `[INFO] formats_present` | *(None)* | No | Free text | Every format in the folder or unit, for pricing and routing; strip before sidecar creation |
-| V | `[INFO] digitize` | *(None)* | No | `Yes`, `No` | Blank means `Yes`. `No` = list for return checks but do not capture; use dropdown |
+| P | `unit_title` | `source.sequence.unitTitle` | No | Free text | Folder, item, or intellectual-unit title |
+| Q | `unit_identifier` | `source.sequence.unitIdentifier` | No | String | The division's own number for the unit, such as a finding-aid folder number or a negative number; need not be unique; never used in filenames |
+| R | `unit_aspace_component_id` | `source.sequence.unitAspaceComponentId` | No | String | ArchivesSpace archival object for this folder or unit |
+| S | `[INFO] estimated_page_count` | *(None)* | No | Integer | Estimated images for this row (pages, sides, or frames); strip before sidecar creation |
+| T | `[INFO] is_oversized` | *(None)* | No | `Yes`, `No` | Use dropdown; strip before sidecar creation |
+| U | `[INFO] needs_cataloging` | *(None)* | No | `Yes`, `No` | Use dropdown; strip before sidecar creation |
+| V | `[INFO] formats_present` | *(None)* | No | Free text | Every format in the folder or unit, for pricing and routing; strip before sidecar creation |
+| W | `[INFO] digitize` | *(None)* | No | `Yes`, `No` | Blank means `Yes`. `No` = list for return checks but do not capture; use dropdown |
 
 ---
 
 ### 3.1 Non-Schema Tracking Columns (`[INFO]`)
 
-Columns R through V (`[INFO] estimated_page_count`, `[INFO] is_oversized`, `[INFO] needs_cataloging`, `[INFO] formats_present`, and `[INFO] digitize`) are explicitly differentiated in the template with a **yellow header background**. They are color-coded differently because **this data will not be retained in final digital archival packages or sidecars**. 
+Columns S through W (`[INFO] estimated_page_count`, `[INFO] is_oversized`, `[INFO] needs_cataloging`, `[INFO] formats_present`, and `[INFO] digitize`) are explicitly differentiated in the template with a **yellow header background**. They are color-coded differently because **this data will not be retained in final digital archival packages or sidecars**. 
 
 However, **these fields are critical for calculating vendor cost estimates, timeline sizing, capture equipment allocation, and curatorial remediation.** Staff should make every effort to fill out these yellow columns whenever possible.
 
@@ -129,7 +138,7 @@ In container-level boxes, `object_type` and `object_format` on a folder row desc
 | `packaging_level` (Col M) | `item` (or blank) | The barcode identifies one physical item, optionally divided into intellectual units |
 | | `container` | The barcode identifies a box digitized as one package; each row is a folder or other unit inside it |
 | `unit_type` (Col O) | `folder`, `envelope`, `sleeve`, `packet` | Physical groupings inside a container-level box |
-| | `item` | A loose object lying directly in a container-level box |
+| | `item` | A loose object lying directly in a container-level box, such as a glass plate negative |
 | | `intellectual unit` | A distinct work on one physical carrier (e.g., a pamphlet on a microfilm reel) |
 | | `other` | Anything else; explain in `physical_condition_notes` |
 
@@ -189,6 +198,7 @@ For standard materials containing a single intellectual work on a single physica
 | `packaging_level` | *(blank)* |
 | `unit_index` | *(blank)* |
 | `unit_title` | *(blank)* |
+| `unit_identifier` | *(blank)* |
 | `[INFO] estimated_page_count` | `1` |
 | `[INFO] is_oversized` | `No` |
 | `[INFO] needs_cataloging` | `No` |
@@ -211,20 +221,20 @@ A box of theater production records is digitized under its box barcode. Each fol
 
 * **View Output Samples:** [negative frame in folder 3](/digital-imaging-resources/templates/sample_archival_box_negative_sidecar.json) · [contact sheet verso in folder 3](/digital-imaging-resources/templates/sample_archival_box_contact_sheet_sidecar.json)
 
-| `barcode` | `packaging_level` | `unit_index` | `unit_type` | `unit_title` | `object_type` | `object_format` | `[INFO] formats_present` | `[INFO] digitize` |
-|---|---|---|---|---|---|---|---|---|
-| `33433222333444` | `container` | `1` | `folder` | `Folder 1: Correspondence, 1948` | `reflective textual and graphic` | `loose paper` | | |
-| `33433222333444` | `container` | `2` | `folder` | `Folder 2: Programs, 1948` | `reflective textual and graphic` | `bound volume` | `stapled programs; flyers` | |
-| `33433222333444` | `container` | `3` | `folder` | `Folder 3: Production photographs, programs, and negatives, 1948` | `reflective photographic` | `photographic print` | `contact sheets; 35mm b&w negative strips; programs` | |
-| `33433222333444` | `container` | `4` | `folder` | `Folder 4: Personnel files` | `reflective textual and graphic` | `loose paper` | | `No` |
+| `barcode` | `packaging_level` | `unit_index` | `unit_type` | `unit_title` | `unit_identifier` | `object_type` | `object_format` | `[INFO] formats_present` | `[INFO] digitize` |
+|---|---|---|---|---|---|---|---|---|---|
+| `33433222333444` | `container` | `1` | `folder` | `Correspondence, 1948` | `Folder 1` | `reflective textual and graphic` | `loose paper` | | |
+| `33433222333444` | `container` | `2` | `folder` | `Programs, 1948` | `Folder 2` | `reflective textual and graphic` | `bound volume` | `stapled programs; flyers` | |
+| `33433222333444` | `container` | `3` | `folder` | `Production photographs, programs, and negatives, 1948` | `Folder 3` | `reflective photographic` | `photographic print` | `contact sheets; 35mm b&w negative strips; programs` | |
+| `33433222333444` | `container` | `4` | `folder` | `Personnel files` | `Folder 4` | `reflective textual and graphic` | `loose paper` | | `No` |
 
 The delivery contains `data/u001/`, `data/u002/`, and `data/u003/`; there is no `u004` because folder 4 was not digitized.
 
 ## 6. Implementation & Validation Rules
 
 * **Root Filename Generation:** The `barcode` value (Column A) serves as the primary identifier for the physical asset and must form the root prefix for all generated digital files. In the JSON sidecar, the `referenceFilename` attribute must always begin with this string.
-* **Unit Directory Naming:** For multi-unit items and container-level boxes, the integer in `unit_index` (Column N) names the unit's payload directory, zero-padded to three digits (e.g., `unit_index: 2` → `data/u002/`). The unit identifier never appears in filenames.
+* **Unit Directory Naming:** For multi-unit items and container-level boxes, the integer in `unit_index` (Column N) names the unit's payload directory, zero-padded to three digits (e.g., `unit_index: 2` → `data/u002/`). Neither `unit_index` nor `unit_identifier` ever appears in filenames.
 * **One Bag per Barcode:** Rows that share a barcode are delivered together in **one** BagIt bag, with one `u###` directory per unit marked for digitization. Image sequence numbers run continuously across all units of the barcode and never restart at a unit boundary.
 * **Container-Level Rows:** Every row for a container-level box must have `packaging_level` = `container`, a `unit_index`, and a `unit_type`. Files follow the same naming rule as every delivery: a five-digit number, plus `_r` or `_v` after it for captures of one side of a flat object.
 * **Internal Field Verification:** Prior to vendor distribution, the Vendor Digitization Services team is responsible for verifying and locking the `project_code` (Column C) and `funding_source` (Column D) fields for the entire batch.
-* **Template Dropdown Enforcement:** The Excel template provided by the Library contains pre-configured data validation rules for columns F (`division_code`), I (`object_type`), J (`object_format`), P (`is_oversized`), and Q (`needs_cataloging`). Staff must not overwrite or paste plain text over these cells to prevent validation failures during ingestion.
+* **Template Dropdown Enforcement:** The Excel template provided by the Library contains pre-configured data validation rules for columns F (`division_code`), I (`object_type`), J (`object_format`), M (`packaging_level`), O (`unit_type`), T (`[INFO] is_oversized`), U (`[INFO] needs_cataloging`), and W (`[INFO] digitize`). Staff must not overwrite or paste plain text over these cells to prevent validation failures during ingestion.

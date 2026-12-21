@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-NYPL Vendor Digital Imaging — Inventory Metadata Template Generator (v5, schema 1.2)
+NYPL Vendor Digital Imaging — Inventory Metadata Template Generator (v6, schema 1.3)
 Generates a schema-compliant Excel workbook with:
   1. Instructions & Guidelines tab (Active on open, includes Division Code lookup table)
   2. Inventory Template tab (3-row header block, 100 pre-formatted data entry rows & drop-downs)
      v5 adds container-level digitization (archival boxes delivered as one bag with folder units):
      packaging_level, unit_type, unit_aspace_component_id, [INFO] formats_present, [INFO] digitize.
+     v6 adds unit_identifier (the division's own number for a folder or item; schema 1.3).
      Column letters are computed from TEMPLATE_STRUCTURE, so instructions and drop-downs stay aligned.
   3. Hidden Schema Reference tab (Source data for dependent drop-down validation)
 """
@@ -35,6 +36,7 @@ TEMPLATE_STRUCTURE = [
     ("unit_index", "OPTIONAL", "folder or unit number: 1, 2, 3..."),
     ("unit_type", "OPTIONAL", "choose from dropdown"),
     ("unit_title", "OPTIONAL", "folder title or unit title"),
+    ("unit_identifier", "OPTIONAL", "division's own folder or item number"),
     ("unit_aspace_component_id", "OPTIONAL", "folder's finding-aid record"),
     ("[INFO] estimated_page_count", "OPTIONAL", "estimated images for this row"),
     ("[INFO] is_oversized", "OPTIONAL", "choose from dropdown"),
@@ -141,7 +143,8 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
     # Section 2: Granularity & Barcodes (Amber Header for Critical Rules)
     sec2_items = [
         ("One Row per Physical Item", "Each barcoded physical item being digitized (e.g., each bound volume, reel, or individually barcoded photograph) gets its own row. If multiple physical items belong to a single catalog record ('bnumber') or finding aid component, create separate rows for each physical item and repeat the 'bnumber' or 'shelf_locator' across those rows."),
-        ("Archival Boxes (One Row per Folder)", f"When a whole archival box is digitized under the BOX barcode (folders are not barcoded), set 'packaging_level' (Col {L('packaging_level')}) to 'container' and create ONE ROW PER FOLDER in physical box order: repeat the box barcode, number folders 1, 2, 3... in 'unit_index' (Col {L('unit_index')}), choose 'folder' (or envelope, sleeve, etc.) in 'unit_type' (Col {L('unit_type')}), and enter the folder title in 'unit_title' (Col {L('unit_title')}). Each folder is delivered as its own u### directory inside the box's single digital package."),
+        ("Archival Boxes (One Row per Folder)", f"When a whole archival box is digitized under the BOX barcode (folders are not barcoded), set 'packaging_level' (Col {L('packaging_level')}) to 'container' and create ONE ROW PER FOLDER in physical box order: repeat the box barcode, number folders 1, 2, 3... in 'unit_index' (Col {L('unit_index')}), choose 'folder' (or envelope, sleeve, etc.) in 'unit_type' (Col {L('unit_type')}), enter the folder title in 'unit_title' (Col {L('unit_title')}), and the finding-aid folder number in 'unit_identifier' (Col {L('unit_identifier')}). Each folder is delivered as its own u### directory inside the box's single digital package."),
+        ("Numbered Items in a Box", f"For boxes of individually numbered but unbarcoded items, such as glass plate or film negatives in sleeves, use the same pattern: one row per item in physical box order, 'item' (or 'sleeve') in 'unit_type', and the division's number for the item (e.g., a job and negative number) in 'unit_identifier' (Col {L('unit_identifier')}). The identifier links the images to the item's description; it may repeat or be blank and is never used in filenames."),
         ("Mixed-Format Folders", f"For a folder holding several formats (e.g., contact sheets, 35mm negative strips, programs), choose the main format in 'object_type' / 'object_format' and list everything in the folder in '[INFO] formats_present' (Col {L('[INFO] formats_present')}), e.g. 'contact sheets; 35mm b&w negative strips; programs'. Vendors use this for pricing and equipment routing."),
         ("Folders Not to Digitize", f"List every folder in the box, even empty, restricted, or too-fragile folders, so the box can be checked on return. Mark those rows 'No' in '[INFO] digitize' (Col {L('[INFO] digitize')}) and explain in 'physical_condition_notes'."),
         ("Multi-Work Bound Volumes and Reels", "If a single volume or reel contains several distinct works, create one row per work, repeat the barcode, number the works in 'unit_index', choose 'intellectual unit' in 'unit_type', and give each a 'unit_title'. Leave 'packaging_level' blank (item). All works are delivered in one digital package for the barcode."),
@@ -320,14 +323,14 @@ def generate_inventory_template(output_filename="NYPL_Vendor_Digital_Imaging_Inv
 
     # Title Block
     ws_template.merge_cells(f"A1:{last_col}1")
-    ws_template["A1"] = "NYPL DIGITAL IMAGING INVENTORY — SCHEMA 1.2"
+    ws_template["A1"] = "NYPL DIGITAL IMAGING INVENTORY — SCHEMA 1.3"
     ws_template["A1"].font = Font(name="Calibri", size=16, bold=True, color="FFFFFF")
     ws_template["A1"].fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
     ws_template["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws_template.row_dimensions[1].height = 40
 
     ws_template.merge_cells(f"A2:{last_col}2")
-    ws_template["A2"] = "Standardized Sidecar Metadata Ingestion Sheet | Compliant with Digitized Image Schema v1.2"
+    ws_template["A2"] = "Standardized Sidecar Metadata Ingestion Sheet | Compliant with Digitized Image Schema v1.3"
     ws_template["A2"].font = Font(name="Calibri", size=11, italic=True, color="FFFFFF")
     ws_template["A2"].fill = PatternFill(start_color="334155", end_color="334155", fill_type="solid")
     ws_template["A2"].alignment = Alignment(horizontal="center", vertical="center")

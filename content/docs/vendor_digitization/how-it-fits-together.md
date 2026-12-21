@@ -121,7 +121,7 @@ A delivery contains one bag per barcode plus one calibration-target bag for the 
     ```
 
     There is no `u004`, because folder 4 was not digitized.
-5. **Sidecars:** each file's sidecar records the box barcode, `packagingLevel: "container"`, its folder (`unitIndex: 3`, `unitTitle`, …), its number and side, the format it shows, and the name of its target image.
+5. **Sidecars:** each file's sidecar records the box barcode, `packagingLevel: "container"`, its folder (`unitIndex: 3`, `unitTitle`, `unitIdentifier: "Folder 3"`, …), its number and side, the format it shows, and the name of its target image.
 6. **Check:** the Library confirms that folders 1–3 arrived, folder 4 did not, every file validates, and every target is in the batch's target bag.
 
 ## The rules on one page
